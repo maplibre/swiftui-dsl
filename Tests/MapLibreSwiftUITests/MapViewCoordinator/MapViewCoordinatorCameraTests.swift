@@ -69,7 +69,8 @@ struct MapViewCoordinatorCameraTests {
     @Test("Resize forwards the current binding and style-dependent animation", arguments: [false, true])
     func forwardResize(hasStyle: Bool) {
         // Prepare the map style state and initial camera binding.
-        given(map).hasStyle.willReturn(hasStyle)
+        let style = hasStyle ? MLNStyle() : nil
+        given(map).style.willReturn(style)
         let camera = BindingSpy(MapViewCamera.default())
         mapCoordinator.parent = .arrange(camera: camera.binding)
 
@@ -81,7 +82,8 @@ struct MapViewCoordinatorCameraTests {
 
         // Verify the current camera and animation flag reach the camera coordinator.
         verify(cameraCoordinator).refitAfterResize(
-            .matching { $0 === map }, camera: .value(camera.value), disabled: .value(false), animated: .value(hasStyle)
+            .matching { $0 === map }, camera: .value(camera.value), disabled: .value(false),
+            animated: .value(style != nil)
         ).called(1)
     }
 }

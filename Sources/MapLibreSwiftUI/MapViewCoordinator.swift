@@ -226,7 +226,7 @@ MLNMapViewDelegate {
 
     func handleMapResize(_ mapView: MLNMapViewRepresentable) {
         cameraCoordinator.refitAfterResize(
-            mapView, camera: parent.camera, disabled: parent.cameraDisabled, animated: mapView.hasStyle
+            mapView, camera: parent.camera, disabled: parent.cameraDisabled, animated: mapView.style != nil
         )
     }
 
