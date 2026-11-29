@@ -33,9 +33,8 @@ MLNMapViewDelegate {
     weak var mapView: MLNMapView?
     var parent: MapView<T>
 
-    // Storage of variables as they were previously; these are snapshot
-    // every update cycle so we can avoid unnecessary updates
-    private var snapshotUserLayers: [StyleLayerDefinition] = []
+    private var managedLayers: [MLNStyleLayer] = []
+    private let sourcesCoordinator: any SourcesCoordinating
     private var snapshotStyleSource: MapStyleSource?
 
     private let cameraCoordinator: any CameraCoordinating
@@ -63,9 +62,11 @@ MLNMapViewDelegate {
         onGesture: @escaping (MLNMapView, UIGestureRecognizer) -> Void,
         onViewProxyChanged: @escaping (MapViewProxy) -> Void,
         proxyUpdateMode: ProxyUpdateMode,
-        cameraCoordinator: any CameraCoordinating = CameraCoordinator()
+        cameraCoordinator: any CameraCoordinating = CameraCoordinator(),
+        sourcesCoordinator: any SourcesCoordinating = SourcesCoordinator()
     ) {
         self.cameraCoordinator = cameraCoordinator
+        self.sourcesCoordinator = sourcesCoordinator
         self.parent = parent
         self.onGesture = onGesture
         self.onViewProxyChanged = onViewProxyChanged
@@ -113,59 +114,20 @@ MLNMapViewDelegate {
     }
 
     @MainActor func updateLayers(mapView: MLNMapView) {
-        // TODO: Figure out how to selectively update layers when only specific props changed. New function in addition to makeMLNStyleLayer?
-
-        // TODO: Extract this out into a separate function or three...
-        // Try to reuse DSL-defined sources if possible (they are the same type)!
-        if let style = mapView.style {
-            var sourcesToRemove = Set<String>()
-            for layer in snapshotUserLayers {
-                if let oldLayer = style.layer(withIdentifier: layer.identifier) {
-                    style.removeLayer(oldLayer)
-                }
-
-                if let specWithSource = layer as? SourceBoundStyleLayerDefinition {
-                    switch specWithSource.source {
-                    case .mglSource:
-                        // Do Nothing
-                        // DISCUSS: The idea is to exclude "unmanaged" sources and only manage the ones specified via the DSL and attached to a layer.
-                        // This is a really hackish design and I don't particularly like it.
-                        continue
-                    case .source:
-                        // Mark sources for removal after all user layers have been removed.
-                        // Sources specified in this way should be used by a layer already in the style.
-                        sourcesToRemove.insert(specWithSource.source.identifier)
-                    }
-                }
-            }
-
-            // Remove sources that were added by layers specified in the DSL
-            for sourceID in sourcesToRemove {
-                if let source = style.source(withIdentifier: sourceID) {
-                    style.removeSource(source)
-                } else {
-                    print("That's funny... couldn't find identifier \(sourceID)")
-                }
-            }
-        }
-
-        // Snapshot the new user-defined layers
-        snapshotUserLayers = parent.userLayers
-
-        // If the style is loaded, add the new layers to it.
-        // Otherwise, this will get invoked automatically by the style didFinishLoading callback
-        if let style = mapView.style {
-            addLayers(to: style)
-        }
+        guard let style = mapView.style else { return }
+        addLayers(to: style)
     }
 
     func addLayers(to mglStyle: MLNStyle) {
+        guard sourcesCoordinator.updateSources(in: mglStyle, layers: parent.userLayers, replacing: managedLayers) else {
+            return
+        }
+        managedLayers = []
         let firstSymbolLayer = mglStyle.layers.first { layer in
             layer is MLNSymbolStyleLayer
         }
 
         for layerSpec in parent.userLayers {
-            // DISCUSS: What preventions should we try to put in place against the user accidentally adding the same layer twice?
             let newLayer = layerSpec.makeStyleLayer(style: mglStyle).makeMLNStyleLayer()
 
             // Unconditionally transfer the common properties
@@ -205,6 +167,7 @@ MLNMapViewDelegate {
                     mglStyle.addLayer(newLayer)
                 }
             }
+            managedLayers.append(newLayer)
         }
     }
 

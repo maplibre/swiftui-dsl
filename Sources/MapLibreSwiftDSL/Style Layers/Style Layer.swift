@@ -35,7 +35,10 @@ public enum LayerInsertionPosition: Equatable {
 ///
 /// We need to hold on to this so that the coordinator can add the source to the style if necessary.
 public enum StyleLayerSource {
+    /// A source that the map manages. Its identifier must not conflict with an unmanaged source.
     case source(Source)
+    /// A caller-owned source. The map can add it but does not update or remove it.
+    /// Supply a fresh native source after each style reload.
     case mglSource(MLNSource)
 }
 
@@ -120,6 +123,9 @@ public extension SourceBoundVectorStyleLayerDefinition {
 
 extension SourceBoundStyleLayerDefinition {
     func addSource(to style: MLNStyle) -> MLNSource {
+        if let existing = style.source(withIdentifier: source.identifier) {
+            return existing
+        }
         let tmpSource: MLNSource
 
         switch source {
