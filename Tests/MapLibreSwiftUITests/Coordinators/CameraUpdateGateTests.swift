@@ -1,14 +1,9 @@
 import Testing
 @testable import MapLibreSwiftUI
 
-@Suite(.timeLimit(.minutes(1)))
 @MainActor
 final class CameraUpdateGateTests {
     private let gate = CameraUpdateGate()
-
-    isolated deinit {
-        gate.cancel()
-    }
 
     @Test("An update runs and keeps the gate closed until finish", arguments: [false, true])
     func updateRequiresFinish(unlock: Bool) async {

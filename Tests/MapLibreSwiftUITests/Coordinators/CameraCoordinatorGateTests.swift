@@ -3,7 +3,6 @@ import Mockable
 import Testing
 @testable import MapLibreSwiftUI
 
-@Suite(.timeLimit(.minutes(1)))
 @MainActor
 final class CameraCoordinatorGateTests {
     let gate = CameraUpdateGate()
@@ -13,11 +12,6 @@ final class CameraCoordinatorGateTests {
     init() {
         coordinator = CameraCoordinator(updates: gate)
         given(map).frame.willReturn(.zero)
-    }
-
-    isolated deinit {
-        // Not strictly necessary. Just helps clean up loose Tasks
-        coordinator.mapWasRemoved()
     }
 
     @Test("A state request replaces an active camera update and keeps the gate closed")

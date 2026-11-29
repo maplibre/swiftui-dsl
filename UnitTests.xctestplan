@@ -1,0 +1,38 @@
+{
+  "configurations": [
+    {
+      "id": "6D0FD8F6-0E98-49A6-B2FC-24593B674FE2",
+      "name": "Unit tests",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "defaultTestExecutionTimeAllowance": 60,
+    "maximumTestExecutionTimeAllowance": 60,
+    "testTimeoutsEnabled": true
+  },
+  "testTargets": [
+    {
+      "target": {
+        "containerPath": "container:",
+        "identifier": "MapLibreSwiftDSLTests",
+        "name": "MapLibreSwiftDSLTests"
+      }
+    },
+    {
+      "target": {
+        "containerPath": "container:",
+        "identifier": "MapLibreSwiftMacrosTests",
+        "name": "MapLibreSwiftMacrosTests"
+      }
+    },
+    {
+      "target": {
+        "containerPath": "container:",
+        "identifier": "MapLibreSwiftUITests",
+        "name": "MapLibreSwiftUITests"
+      }
+    }
+  ],
+  "version": 1
+}
