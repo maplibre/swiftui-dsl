@@ -14,6 +14,11 @@ import MapLibre
 ///
 /// This is primarily used to abstract the MLNMapView for testing.
 public protocol MLNMapViewRepresentable: AnyObject {
+    /// Whether the map currently has a style.
+    ///
+    /// Conforming types default to `false` when they do not expose style state.
+    @MainActor var hasStyle: Bool { get }
+
     @MainActor var userTrackingMode: MLNUserTrackingMode { get set }
     @MainActor func setUserTrackingMode(_ mode: MLNUserTrackingMode, animated: Bool, completionHandler: (() -> Void)?)
 
@@ -55,6 +60,17 @@ public protocol MLNMapViewRepresentable: AnyObject {
     ) -> [any MLNFeature]
 }
 
+@MainActor
+public extension MLNMapViewRepresentable {
+    /// Reports no style unless the conforming type provides style state.
+    var hasStyle: Bool {
+        false
+    }
+}
+
 extension MLNMapView: MLNMapViewRepresentable {
-    // No definition
+    /// Whether MapLibre currently exposes a style.
+    @MainActor public var hasStyle: Bool {
+        style != nil
+    }
 }
