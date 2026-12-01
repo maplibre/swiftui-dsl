@@ -1,4 +1,3 @@
-import InternalUtils
 import MapLibre
 import XCTest
 @testable import MapLibreSwiftDSL
