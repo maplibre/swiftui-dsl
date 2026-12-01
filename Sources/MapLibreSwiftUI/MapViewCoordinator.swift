@@ -33,8 +33,7 @@ MLNMapViewDelegate {
     weak var mapView: MLNMapView?
     var parent: MapView<T>
 
-    private var managedLayers: [MLNStyleLayer] = []
-    private let sourcesCoordinator: any SourcesCoordinating
+    private let contentCoordinator: any StyleContentCoordinating
     private var snapshotStyleSource: MapStyleSource?
 
     private let cameraCoordinator: any CameraCoordinating
@@ -63,10 +62,10 @@ MLNMapViewDelegate {
         onViewProxyChanged: @escaping (MapViewProxy) -> Void,
         proxyUpdateMode: ProxyUpdateMode,
         cameraCoordinator: any CameraCoordinating = CameraCoordinator(),
-        sourcesCoordinator: any SourcesCoordinating = SourcesCoordinator()
+        contentCoordinator: any StyleContentCoordinating = StyleContentCoordinator()
     ) {
         self.cameraCoordinator = cameraCoordinator
-        self.sourcesCoordinator = sourcesCoordinator
+        self.contentCoordinator = contentCoordinator
         self.parent = parent
         self.onGesture = onGesture
         self.onViewProxyChanged = onViewProxyChanged
@@ -115,60 +114,7 @@ MLNMapViewDelegate {
 
     @MainActor func updateLayers(mapView: MLNMapView) {
         guard let style = mapView.style else { return }
-        addLayers(to: style)
-    }
-
-    func addLayers(to mglStyle: MLNStyle) {
-        guard sourcesCoordinator.updateSources(in: mglStyle, layers: parent.userLayers, replacing: managedLayers) else {
-            return
-        }
-        managedLayers = []
-        let firstSymbolLayer = mglStyle.layers.first { layer in
-            layer is MLNSymbolStyleLayer
-        }
-
-        for layerSpec in parent.userLayers {
-            let newLayer = layerSpec.makeStyleLayer(style: mglStyle).makeMLNStyleLayer()
-
-            // Unconditionally transfer the common properties
-            newLayer.isVisible = layerSpec.isVisible
-
-            if let minZoom = layerSpec.minimumZoomLevel {
-                newLayer.minimumZoomLevel = minZoom
-            }
-
-            if let maxZoom = layerSpec.maximumZoomLevel {
-                newLayer.maximumZoomLevel = maxZoom
-            }
-
-            switch layerSpec.insertionPosition {
-            case let .above(.layer(layerId: id)):
-                if let layer = mglStyle.layer(withIdentifier: id) {
-                    mglStyle.insertLayer(newLayer, above: layer)
-                } else {
-                    NSLog("Failed to find layer with ID \(id). Adding layer on top.")
-                    mglStyle.addLayer(newLayer)
-                }
-            case .above(.all):
-                mglStyle.addLayer(newLayer)
-            case let .below(.layer(layerId: id)):
-                if let layer = mglStyle.layer(withIdentifier: id) {
-                    mglStyle.insertLayer(newLayer, below: layer)
-                } else {
-                    NSLog("Failed to find layer with ID \(id). Adding layer on top.")
-                    mglStyle.addLayer(newLayer)
-                }
-            case .below(.all):
-                mglStyle.insertLayer(newLayer, at: 0)
-            case .below(.symbols):
-                if let firstSymbolLayer {
-                    mglStyle.insertLayer(newLayer, below: firstSymbolLayer)
-                } else {
-                    mglStyle.addLayer(newLayer)
-                }
-            }
-            managedLayers.append(newLayer)
-        }
+        contentCoordinator.updateLayers(parent.userLayers, in: style)
     }
 
     func updateUserLocationVisibility(_ isVisible: Bool?, on mapView: MLNMapView) {
@@ -226,7 +172,7 @@ MLNMapViewDelegate {
 
     @MainActor
     public func mapView(_ mapView: MLNMapView, didFinishLoading mglStyle: MLNStyle) {
-        addLayers(to: mglStyle)
+        contentCoordinator.styleDidLoad(mglStyle, layers: parent.userLayers)
         let viewProxy = MapViewProxy(
             mapView: mapView,
             lastReasonForChange: nil

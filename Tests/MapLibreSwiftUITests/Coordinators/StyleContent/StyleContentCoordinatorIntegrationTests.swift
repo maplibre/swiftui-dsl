@@ -7,7 +7,7 @@ import XCTest
 @testable import MapLibreSwiftUI
 
 @MainActor
-struct SourcesCoordinatorIntegrationTests {
+struct StyleContentCoordinatorIntegrationTests {
     @Test func retainsIdentityAndUpdatesFeatureAttributes() async throws {
         try await withMap { map, coordinator, url in
             let original = try #require(map.style?.source(withIdentifier: "route") as? MLNShapeSource)
@@ -79,22 +79,68 @@ struct SourcesCoordinatorIntegrationTests {
     }
 
     @Test func forwardsLatestDeclarationsToInjectedCoordinator() async throws {
-        let sources = MockSourcesCoordinating()
-        given(sources).updateSources(in: .any, layers: .any, replacing: .any).willReturn(false)
-        try await withMap(sourcesCoordinator: sources) { map, coordinator, url in
-            sources.reset([.verify])
+        let content = MockStyleContentCoordinating(policy: .relaxedVoid)
+        try await withMap(contentCoordinator: content) { map, coordinator, url in
+            verify(content).styleDidLoad(
+                .matching { $0 === map.style },
+                layers: .matching { $0.map(\.identifier) == ["line"] }
+            ).called(1)
+            content.reset([.verify])
             coordinator.parent = MapView(styleURL: url) {
                 LineStyleLayer(identifier: "latest", source: source(latitude: 12))
             }
 
             coordinator.updateLayers(mapView: map)
 
-            verify(sources).updateSources(
-                in: .matching { $0 === map.style },
-                layers: .matching { $0.map(\.identifier) == ["latest"] },
-                replacing: .matching { $0.isEmpty }
+            verify(content).updateLayers(
+                .matching { $0.map(\.identifier) == ["latest"] },
+                in: .matching { $0 === map.style }
             ).called(1)
+            verify(content).styleDidLoad(.any, layers: .any).called(0)
             #expect(map.style?.layer(withIdentifier: "latest") == nil)
+        }
+    }
+
+    @Test func preservesLayerInsertionAndCommonProperties() async throws {
+        try await withMap { map, coordinator, url in
+            let style = try #require(map.style)
+            let native = try #require(style.source(withIdentifier: "route"))
+            style.addLayer(MLNBackgroundStyleLayer(identifier: "external"))
+            style.addLayer(MLNSymbolStyleLayer(identifier: "symbol", source: native))
+            let baseLayers = style.layers.filter { $0.identifier != "line" }
+            let externalIndex = try #require(baseLayers.firstIndex { $0.identifier == "external" })
+            let symbolIndex = try #require(baseLayers.firstIndex { $0 is MLNSymbolStyleLayer })
+            func insertingLine(at index: Int) -> [String] {
+                var ids = baseLayers.map(\.identifier)
+                ids.insert("line", at: index)
+                return ids
+            }
+            let cases: [(LayerInsertionPosition, [String])] = [
+                (.above(.all), insertingLine(at: baseLayers.count)),
+                (.below(.all), insertingLine(at: 0)),
+                (.above(.layer(layerId: "external")), insertingLine(at: externalIndex + 1)),
+                (.below(.layer(layerId: "external")), insertingLine(at: externalIndex)),
+                (.below(.symbols), insertingLine(at: symbolIndex)),
+                (.above(.layer(layerId: "missing")), insertingLine(at: baseLayers.count)),
+                (.below(.layer(layerId: "missing")), insertingLine(at: baseLayers.count)),
+            ]
+            for (position, expected) in cases {
+                var definition = LineStyleLayer(identifier: "line", source: source())
+                definition.insertionPosition = position
+                definition.isVisible = false
+                definition.minimumZoomLevel = 4
+                definition.maximumZoomLevel = 14
+                coordinator.parent = MapView(styleURL: url) { definition }
+
+                coordinator.updateLayers(mapView: map)
+
+                #expect(style.layers.map(\.identifier) == expected)
+                let layer = try #require(style.layer(withIdentifier: "line"))
+                #expect(!layer.isVisible)
+                #expect(layer.minimumZoomLevel == 4)
+                #expect(layer.maximumZoomLevel == 14)
+                #expect(style.source(withIdentifier: "route") === native)
+            }
         }
     }
 
@@ -113,7 +159,7 @@ struct SourcesCoordinatorIntegrationTests {
     }
 
     private func withMap(
-        sourcesCoordinator: any SourcesCoordinating = SourcesCoordinator(),
+        contentCoordinator: any StyleContentCoordinating = StyleContentCoordinator(),
         body: @MainActor (MLNMapView, MapViewCoordinator<MLNMapViewController>, URL) async throws -> Void
     ) async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -126,7 +172,7 @@ struct SourcesCoordinatorIntegrationTests {
             onGesture: { _, _ in },
             onViewProxyChanged: { _ in },
             proxyUpdateMode: .onFinish,
-            sourcesCoordinator: sourcesCoordinator
+            contentCoordinator: contentCoordinator
         )
         let loaded = XCTestExpectation(description: "Local style loaded")
         coordinator.onStyleLoaded = { _ in loaded.fulfill() }
