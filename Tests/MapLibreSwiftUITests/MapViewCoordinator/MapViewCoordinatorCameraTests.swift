@@ -55,6 +55,25 @@ struct MapViewCoordinatorCameraTests {
         #expect(current.value == camera)
     }
 
+    @Test("Gesture feedback preserves the current binding animation preference", arguments: [false, true])
+    func preserveCameraAnimationPreference(animated: Bool) throws {
+        // Capture feedback before the current binding preference changes.
+        let camera = BindingSpy(MapViewCamera.default(animated: !animated))
+        mapCoordinator.parent = .arrange(camera: camera.binding)
+        var onChange: (@MainActor (MapViewCamera) -> Void)?
+        given(cameraCoordinator).applyCameraChangeFromMapUpdate(.any, reason: .any, onChange: .any)
+            .willProduce { _, _, callback in onChange = callback }
+        mapCoordinator.applyCameraChangeFromMapUpdate(map, reason: .gesturePan)
+
+        // Update the preference before the callback writes the binding.
+        camera.value.animated = animated
+        let reportChange = try #require(onChange)
+        reportChange(.center(.init(latitude: 12, longitude: 23), zoom: 14, reason: .gesturePan))
+
+        #expect(camera.writes == [.center(.init(latitude: 12, longitude: 23), zoom: 14,
+                                          reason: .gesturePan, animated: animated)])
+    }
+
     @Test("Region changes forward the map and reason to the camera coordinator")
     func forwardRegionChange() {
         // Report a region change caused by a pan gesture.

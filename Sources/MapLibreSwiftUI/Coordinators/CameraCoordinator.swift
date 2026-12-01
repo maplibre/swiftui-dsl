@@ -54,16 +54,25 @@ final class CameraCoordinator: CameraCoordinating {
         let isReframing = reframing
             && !(camera.state.isTrackingUserLocation && mapView.userTrackingMode != .none)
         // Return if this value came from the map and already describes its camera, unless reframing is needed.
-        if camera == lastCameraWrittenToBinding, !isReframing {
+        let matchesBindingFeedback = camera.state == lastCameraWrittenToBinding?.state
+            && camera.lastReasonForChange == lastCameraWrittenToBinding?.lastReasonForChange
+        if matchesBindingFeedback, !isReframing {
             snapshotCamera = camera
             lastCameraWrittenToBinding = nil
             return
         }
-        guard camera != snapshotCamera || isReframing else { return }
+        // An animation preference change alone must not move the camera.
+        let hasSameViewpoint = camera.state == snapshotCamera?.state
+            && camera.lastReasonForChange == snapshotCamera?.lastReasonForChange
+        guard !hasSameViewpoint || isReframing else {
+            snapshotCamera = camera
+            return
+        }
 
         lastCameraWrittenToBinding = nil
         deferredCameraBindingUpdate = nil
         snapshotCamera = camera
+        let animated = animated && camera.animated
         updates.run(unlock: true, completion: .idleAfterStart) { [weak self, weak updates] in
             guard let self else {
                 updates?.cancel()

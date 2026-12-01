@@ -99,8 +99,12 @@ struct CameraCoordinatorSchedulingTests {
         #expect(camera.writes == [.center(.init(latitude: 12, longitude: 23), zoom: 14, reason: .gesturePinch)])
     }
 
-    @Test("Native camera feedback only schedules another map update when reframing", arguments: [false, true])
-    func reportedCameraState(reframing: Bool) {
+    @Test(
+        "Native camera feedback only schedules another map update when reframing",
+        arguments: [false, true],
+        [false, true]
+    )
+    func reportedCameraState(reframing: Bool, animated: Bool) {
         // Report a camera value already present on the native map.
         given(runner).isClosed.willReturn(false)
         given(runner).run(unlock: .any, completion: .any, .any).willProduce { _, _, update in update() }
@@ -119,6 +123,7 @@ struct CameraCoordinatorSchedulingTests {
         runner.reset([.verify])
 
         // SwiftUI returns the reported camera through its state update.
+        camera.value.animated = animated
         coordinator.applyCameraChangeFromStateUpdate(map, camera: camera.value, reframing: reframing)
 
         if reframing {
@@ -249,14 +254,31 @@ struct CameraCoordinatorSchedulingTests {
         verify(runner).run(unlock: .any, completion: .any, .any).called(0)
     }
 
-    @Test("The scheduled operation applies the camera with the requested animation setting")
-    func applyScheduledCamera() {
+    @Test("Camera movement requires both camera and caller animation permission",
+          arguments: [false, true], [false, true])
+    func applyScheduledCamera(cameraAnimated: Bool, allowsAnimation: Bool) {
         given(map).frame.willReturn(.zero)
         given(runner).run(unlock: .any, completion: .any, .any).willProduce { _, _, update in update() }
 
-        coordinator.applyCameraChangeFromStateUpdate(map, camera: .default(), animated: false)
+        coordinator.applyCameraChangeFromStateUpdate(
+            map, camera: .default(animated: cameraAnimated), animated: allowsAnimation
+        )
 
-        verify(map).setCenter(.any, zoomLevel: .any, direction: .any, animated: .value(false)).called(1)
+        verify(map).setCenter(.any, zoomLevel: .any, direction: .any,
+                              animated: .value(cameraAnimated && allowsAnimation)).called(1)
+    }
+
+    @Test("Changing only the animation preference does not schedule camera movement")
+    func skipAnimationPreferenceChange() {
+        // Request the initial camera.
+        coordinator.applyCameraChangeFromStateUpdate(map, camera: .default())
+        verify(runner).run(unlock: .value(true), completion: .value(.idleAfterStart), .any).called(1)
+        runner.reset([.verify])
+
+        // Change animation permission without changing the viewpoint.
+        coordinator.applyCameraChangeFromStateUpdate(map, camera: .default(animated: false))
+
+        verify(runner).run(unlock: .any, completion: .any, .any).called(0)
     }
 
     @Test("The gesture operation reports the native camera values and change reason")
