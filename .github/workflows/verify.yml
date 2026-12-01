@@ -49,11 +49,15 @@ jobs:
         run: swiftformat . --lint
 
   unused-code:
-    name: Find unused code
+    name: Find unused code on ${{ matrix.destination }}
     runs-on: macos-26
     concurrency:
-      group: ${{ github.workflow }}-${{ github.ref }}-unused-code
+      group: ${{ github.workflow }}-${{ github.ref }}-unused-code-${{ strategy.job-index }}
       cancel-in-progress: true
+    strategy:
+      matrix:
+        scheme: [MapLibreSwiftUI-Package]
+        destination: ["platform=iOS Simulator,name=iPhone 17,OS=26.2"]
 
     steps:
       - uses: actions/checkout@v4
@@ -72,18 +76,29 @@ jobs:
         run: defaults write com.apple.dt.Xcode IDEPackageEnablePrebuilts NO
 
       - name: Build with index data
-        run: >-
-          xcodebuild -scheme MapLibreSwiftUI-Package build-for-testing
-          -skipMacroValidation
-          -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.2'
-          -derivedDataPath '${{ runner.temp }}/outskirts-derived-data'
-          COMPILER_INDEX_STORE_ENABLE=YES
+        shell: bash
+        run: |
+          mkdir -p '${{ runner.temp }}/outskirts-results'
+          xcodebuild -scheme '${{ matrix.scheme }}' build-for-testing \
+            -skipMacroValidation \
+            -destination '${{ matrix.destination }}' \
+            -derivedDataPath '${{ runner.temp }}/outskirts-derived-data' \
+            -resultBundlePath '${{ runner.temp }}/outskirts-results/Build.xcresult' \
+            COMPILER_INDEX_STORE_ENABLE=YES 2>&1 | tee '${{ runner.temp }}/outskirts-results/build.log'
 
       - name: Find unused code
-        run: >-
-          outskirts scan --skip-build
-          --index-store-path '${{ runner.temp }}/outskirts-derived-data/Index.noindex/DataStore'
-          --format github-actions --disable-update-check
+        shell: bash
+        run: |
+          outskirts scan --skip-build \
+            --index-store-path '${{ runner.temp }}/outskirts-derived-data/Index.noindex/DataStore' \
+            --format github-actions --disable-update-check 2>&1 | tee '${{ runner.temp }}/outskirts-results/scan.log'
+
+      - name: Upload unused-code results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: unused-code-results-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/outskirts-results/
 
   build-as-release:
     runs-on: macos-26
