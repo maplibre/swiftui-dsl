@@ -7,6 +7,18 @@ public protocol Source {
     var identifier: String { get }
 
     func makeMGLSource() -> MLNSource
+
+    /// Captures the declaration for comparison with a later map update.
+    /// The default requires replacement and does not call the native source factory.
+    /// - Returns: A snapshot whose comparison data must remain stable after source mutations.
+    @MainActor func snapshot() -> SourceSnapshot
+}
+
+@MainActor
+public extension Source {
+    func snapshot() -> SourceSnapshot {
+        SourceSnapshot(replacing: self)
+    }
 }
 
 /// A description of the data underlying an ``MLNShapeSource``.
@@ -35,6 +47,10 @@ public struct ShapeSource: Source {
     }
 
     public func makeMGLSource() -> MLNSource {
+        makeNativeSource()
+    }
+
+    func makeNativeSource() -> MLNShapeSource {
         // TODO: Options! These should be represented via modifiers like .clustered()
         switch data {
         case let .geoJSONURL(url):
