@@ -62,10 +62,10 @@ MLNMapViewDelegate {
         onViewProxyChanged: @escaping (MapViewProxy) -> Void,
         proxyUpdateMode: ProxyUpdateMode,
         cameraCoordinator: any CameraCoordinating = CameraCoordinator(),
-        contentCoordinator: any StyleContentCoordinating = StyleContentCoordinator()
+        contentCoordinator: (any StyleContentCoordinating)? = nil
     ) {
         self.cameraCoordinator = cameraCoordinator
-        self.contentCoordinator = contentCoordinator
+        self.contentCoordinator = contentCoordinator ?? StyleContentCoordinator()
         self.parent = parent
         self.onGesture = onGesture
         self.onViewProxyChanged = onViewProxyChanged
