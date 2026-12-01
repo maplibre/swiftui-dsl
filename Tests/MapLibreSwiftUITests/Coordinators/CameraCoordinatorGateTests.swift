@@ -12,6 +12,34 @@ final class CameraCoordinatorGateTests {
     init() {
         coordinator = CameraCoordinator(updates: gate)
         given(map).frame.willReturn(.zero)
+        given(map).minimumPitch.willReturn(0)
+        given(map).maximumPitch.willReturn(60)
+        given(map).centerCoordinate.willReturn(.init())
+        given(map).zoomLevel.willReturn(14)
+        given(map).camera.willReturn(MLNMapCamera())
+        given(map).direction.willReturn(0)
+    }
+
+    @Test("Idle before a queued gesture report allows the next gesture report")
+    func acceptGestureAfterEarlyIdle() async throws {
+        let reported = CameraUpdateSpy()
+
+        // Report idle before the queued binding write can execute.
+        coordinator.applyCameraChangeFromMapUpdate(map, reason: .gesturePan) { _ in reported.run() }
+        coordinator.mapHasIdled()
+
+        #expect(await reported.currentCount == 1)
+        try #require(!gate.isClosed)
+
+        // Report another gesture after the completed idle event.
+        coordinator.applyCameraChangeFromMapUpdate(map, reason: .gesturePan) { _ in reported.run() }
+
+        #expect(await reported.currentCount == 2)
+        #expect(gate.isClosed)
+
+        // Finish the second gesture.
+        coordinator.mapHasIdled()
+        #expect(!gate.isClosed)
     }
 
     @Test("A state request replaces an active camera update and keeps the gate closed")
@@ -37,16 +65,8 @@ final class CameraCoordinatorGateTests {
         #expect(!gate.isClosed)
     }
 
-    @Test("Gesture feedback stays suppressed until the map becomes idle")
+    @Test("Gesture feedback during camera movement waits for idle")
     func suppressFeedbackUntilIdle() async {
-        // TODO: This test likely asserts a bug that you can explore on the
-        // main camera control Example. If you throw the camera with a pan
-        // (leading to a long tail animation), then you tap a new camera button,
-        // the gate ignores the button change.
-        //
-        // Fix: we should instead override the gate and immediately apply the new
-        // camera.
-
         let applied = CameraUpdateSpy()
         let reported = CameraUpdateSpy()
         var reportedCameras: [MapViewCamera] = []
@@ -63,29 +83,13 @@ final class CameraCoordinatorGateTests {
             reportedCameras.append($0)
             reported.run()
         }
-        coordinator.mapHasIdled()
-        #expect(!gate.isClosed)
         #expect(reported.callCount == 0)
         #expect(reportedCameras.isEmpty)
 
-        // Report gesture feedback after idle releases the gate.
-        given(map).minimumPitch.willReturn(0)
-        given(map).maximumPitch.willReturn(60)
-        given(map).centerCoordinate.willReturn(.init())
-        given(map).zoomLevel.willReturn(14)
-        given(map).camera.willReturn(MLNMapCamera())
-        given(map).direction.willReturn(0)
-        coordinator.applyCameraChangeFromMapUpdate(map, reason: .gesturePan) {
-            reportedCameras.append($0)
-            reported.run()
-        }
-        #expect(await reported.currentCount == 1)
-        #expect(reported.callCount == 1)
-        #expect(reportedCameras == [.center(.init(), zoom: 14, reason: .gesturePan)])
-        #expect(gate.isClosed)
-
-        // Report map idle to release the gesture update.
+        // Deliver the final camera report after the movement becomes idle.
         coordinator.mapHasIdled()
+        #expect(await reported.currentCount == 1)
+        #expect(reportedCameras == [.center(.init(), zoom: 14, reason: .gesturePan)])
         #expect(!gate.isClosed)
     }
 }

@@ -5,13 +5,11 @@ enum MapLifecycleEvent: Sendable {
     case cameraCoordinatorIdle
     case mapIdleObserver
     case proxyUpdated(MapViewProxy)
-    case cameraCoordinatorRegionChange
 
     enum Kind: Equatable, Sendable {
         case cameraCoordinatorIdle
         case mapIdleObserver
         case proxyUpdated
-        case cameraCoordinatorRegionChange
     }
 
     var kind: Kind {
@@ -22,8 +20,6 @@ enum MapLifecycleEvent: Sendable {
             .mapIdleObserver
         case .proxyUpdated:
             .proxyUpdated
-        case .cameraCoordinatorRegionChange:
-            .cameraCoordinatorRegionChange
         }
     }
 }

@@ -12,7 +12,7 @@ struct CameraCoordinatorLifetimeTests {
         // Capture a state update without executing it.
         var coordinator: CameraCoordinator? = CameraCoordinator(updates: runner)
         var update: (@MainActor () -> Void)?
-        given(runner).run(unlock: .any, .any).willProduce { _, operation in update = operation }
+        given(runner).run(unlock: .any, completion: .any, .any).willProduce { _, _, operation in update = operation }
         coordinator?.applyCameraChangeFromStateUpdate(map, camera: .default())
 
         // Release the coordinator before the captured callback executes.
@@ -33,7 +33,7 @@ struct CameraCoordinatorLifetimeTests {
         var coordinator: CameraCoordinator? = CameraCoordinator(updates: runner)
         var update: (@MainActor () -> Void)?
         given(runner).isClosed.willReturn(false)
-        given(runner).run(unlock: .any, .any).willProduce { _, operation in update = operation }
+        given(runner).run(unlock: .any, completion: .any, .any).willProduce { _, _, operation in update = operation }
         coordinator?.applyCameraChangeFromMapUpdate(map, reason: .gesturePan) { _ in }
 
         // Release the coordinator before the captured callback executes.

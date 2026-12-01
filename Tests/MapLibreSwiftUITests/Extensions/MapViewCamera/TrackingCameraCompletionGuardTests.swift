@@ -13,56 +13,28 @@ struct TrackingCameraCompletionGuardTests {
             .willProduce { _, _, completion in completion?() }
     }
 
-    @Test("After location tracking finishes, a changed native tracking mode prevents a minimum pitch write")
-    func skipChangedFollowMinimum() {
+    @Test("After tracking finishes, a changed native tracking mode prevents a minimum pitch write", arguments: [
+        MapViewCamera.trackUserLocation(pitch: 30),
+        .trackUserLocationWithHeading(pitch: 30),
+        .trackUserLocationWithCourse(pitch: 30),
+    ])
+    func skipChangedTrackingMinimum(camera: MapViewCamera) {
         given(map).userTrackingMode.willReturn(.none)
 
-        map.apply(camera: .trackUserLocation(pitch: 30), animated: true)
+        map.apply(camera: camera, animated: true)
 
         verify(map).minimumPitch(newValue: .any).setCalled(0)
     }
 
-    @Test("After location tracking finishes, a changed native tracking mode prevents a maximum pitch write")
-    func skipChangedFollowMaximum() {
+    @Test("After tracking finishes, a changed native tracking mode prevents a maximum pitch write", arguments: [
+        MapViewCamera.trackUserLocation(pitch: 30),
+        .trackUserLocationWithHeading(pitch: 30),
+        .trackUserLocationWithCourse(pitch: 30),
+    ])
+    func skipChangedTrackingMaximum(camera: MapViewCamera) {
         given(map).userTrackingMode.willReturn(.none)
 
-        map.apply(camera: .trackUserLocation(pitch: 30), animated: true)
-
-        verify(map).maximumPitch(newValue: .any).setCalled(0)
-    }
-
-    @Test("After heading tracking finishes, a changed native tracking mode prevents a minimum pitch write")
-    func skipChangedHeadingMinimum() {
-        given(map).userTrackingMode.willReturn(.none)
-
-        map.apply(camera: .trackUserLocationWithHeading(pitch: 30), animated: true)
-
-        verify(map).minimumPitch(newValue: .any).setCalled(0)
-    }
-
-    @Test("After heading tracking finishes, a changed native tracking mode prevents a maximum pitch write")
-    func skipChangedHeadingMaximum() {
-        given(map).userTrackingMode.willReturn(.none)
-
-        map.apply(camera: .trackUserLocationWithHeading(pitch: 30), animated: true)
-
-        verify(map).maximumPitch(newValue: .any).setCalled(0)
-    }
-
-    @Test("After course tracking finishes, a changed native tracking mode prevents a minimum pitch write")
-    func skipChangedCourseMinimum() {
-        given(map).userTrackingMode.willReturn(.none)
-
-        map.apply(camera: .trackUserLocationWithCourse(pitch: 30), animated: true)
-
-        verify(map).minimumPitch(newValue: .any).setCalled(0)
-    }
-
-    @Test("After course tracking finishes, a changed native tracking mode prevents a maximum pitch write")
-    func skipChangedCourseMaximum() {
-        given(map).userTrackingMode.willReturn(.none)
-
-        map.apply(camera: .trackUserLocationWithCourse(pitch: 30), animated: true)
+        map.apply(camera: camera, animated: true)
 
         verify(map).maximumPitch(newValue: .any).setCalled(0)
     }

@@ -5,11 +5,13 @@ import Testing
 final class CameraUpdateGateTests {
     private let gate = CameraUpdateGate()
 
-    @Test("An update runs and keeps the gate closed until finish", arguments: [false, true])
-    func updateRequiresFinish(unlock: Bool) async {
+    @Test("An update runs and keeps the gate closed until finish", arguments: [false, true], [
+        CameraUpdateCompletion.idleAfterStart, .idleAndExecution,
+    ])
+    func updateRequiresFinish(unlock: Bool, completion: CameraUpdateCompletion) async {
         // Run a first update.
         let update = CameraUpdateSpy()
-        gate.run(unlock: unlock, update.run)
+        gate.run(unlock: unlock, completion: completion, update.run)
 
         #expect(await update.currentCount == 1)
         #expect(gate.isClosed)
@@ -20,11 +22,49 @@ final class CameraUpdateGateTests {
         #expect(!gate.isClosed)
     }
 
+    @Test("Idle before queued camera movement does not release the gate")
+    func preserveQueuedCameraMovement() async {
+        // Report idle before the camera operation can start.
+        let update = CameraUpdateSpy()
+        gate.run(unlock: true, completion: .idleAfterStart, update.run)
+        gate.finish()
+
+        #expect(await update.currentCount == 1)
+        #expect(gate.isClosed)
+
+        // Finish the movement after its operation starts.
+        gate.finish()
+
+        #expect(!gate.isClosed)
+    }
+
+    @Test("A gesture report cannot release a replacement update", arguments: [
+        CameraUpdateCompletion.idleAfterStart, .idleAndExecution,
+    ])
+    func preserveReplacementDuringFeedback(completion: CameraUpdateCompletion) async {
+        // Let the binding write request a replacement update.
+        let replacement = CameraUpdateSpy()
+        gate.run(unlock: false, completion: .idleAndExecution) { [gate] in
+            gate.run(unlock: true, completion: completion, replacement.run)
+        }
+
+        // Finish the gesture before its binding write executes.
+        gate.finish()
+
+        #expect(await replacement.currentCount == 1)
+        #expect(gate.isClosed)
+
+        // Release the replacement with its own idle event.
+        gate.finish()
+
+        #expect(!gate.isClosed)
+    }
+
     @Test("Cancellation releases the gate")
     func cancellationReleasesGate() async {
         // Run a first update.
         let update = CameraUpdateSpy()
-        gate.run(unlock: false, update.run)
+        gate.run(unlock: false, completion: .idleAfterStart, update.run)
         #expect(await update.currentCount == 1)
         #expect(gate.isClosed)
 
@@ -38,12 +78,12 @@ final class CameraUpdateGateTests {
     func unlockReplacesUpdate() async {
         // Run a first update.
         let update = CameraUpdateSpy()
-        gate.run(unlock: false, update.run)
+        gate.run(unlock: false, completion: .idleAfterStart, update.run)
         #expect(await update.currentCount == 1)
         #expect(gate.isClosed)
 
         // Replace the active update with unlock.
-        gate.run(unlock: true, update.run)
+        gate.run(unlock: true, completion: .idleAfterStart, update.run)
 
         #expect(await update.currentCount == 2)
         #expect(gate.isClosed)
@@ -58,12 +98,12 @@ final class CameraUpdateGateTests {
     func closedGateRejectsUpdate() async {
         // Run a first update.
         let update = CameraUpdateSpy()
-        gate.run(unlock: false, update.run)
+        gate.run(unlock: false, completion: .idleAfterStart, update.run)
         #expect(await update.currentCount == 1)
         #expect(gate.isClosed)
 
         // Attempt another update without unlock.
-        gate.run(unlock: false, update.run)
+        gate.run(unlock: false, completion: .idleAfterStart, update.run)
 
         // Finish the active update to confirm the replacement was rejected.
         gate.finish()
@@ -76,7 +116,7 @@ final class CameraUpdateGateTests {
     func reuseAfterRelease(cancelling: Bool) async {
         // Run a first update.
         let update = CameraUpdateSpy()
-        gate.run(unlock: false, update.run)
+        gate.run(unlock: false, completion: .idleAfterStart, update.run)
         #expect(await update.currentCount == 1)
 
         // Release the gate.
@@ -88,7 +128,7 @@ final class CameraUpdateGateTests {
         #expect(!gate.isClosed)
 
         // Run another update without unlock.
-        gate.run(unlock: false, update.run)
+        gate.run(unlock: false, completion: .idleAfterStart, update.run)
 
         #expect(await update.currentCount == 2)
         #expect(gate.isClosed)
@@ -98,7 +138,7 @@ final class CameraUpdateGateTests {
     func repeatedRelease(cancelling: Bool) async {
         // Run a first update.
         let update = CameraUpdateSpy()
-        gate.run(unlock: false, update.run)
+        gate.run(unlock: false, completion: .idleAfterStart, update.run)
         #expect(await update.currentCount == 1)
         #expect(gate.isClosed)
 

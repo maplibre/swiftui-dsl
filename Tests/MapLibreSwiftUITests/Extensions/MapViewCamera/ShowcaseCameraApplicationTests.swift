@@ -22,11 +22,11 @@ struct ShowcaseCameraApplicationTests {
         verify(map).cameraThatFitsShape(.value(shape), direction: .value(0), edgePadding: .value(padding)).called(1)
     }
 
-    @Test("A showcase applies the fitted native camera with animation")
-    func applyFittedCamera() {
-        map.apply(camera: .showcase(shapeCollection: shape), animated: true)
+    @Test("A showcase applies the fitted native camera with the requested animation", arguments: [false, true])
+    func applyFittedCamera(animated: Bool) {
+        map.apply(camera: .showcase(shapeCollection: shape), animated: animated)
 
-        verify(map).setCamera(.value(fittedCamera), animated: .value(true)).called(1)
+        verify(map).setCamera(.value(fittedCamera), animated: .value(animated)).called(1)
     }
 
     @Test("A showcase stops user tracking")
@@ -63,12 +63,5 @@ struct ShowcaseCameraApplicationTests {
 
         verify(map).setVisibleCoordinateBounds(.any, edgePadding: .any, animated: .any, completionHandler: .any)
             .called(0)
-    }
-
-    @Test("A showcase applies its fitted camera without animation when animation is disabled")
-    func applyWithoutAnimation() {
-        map.apply(camera: .showcase(shapeCollection: shape), animated: false)
-
-        verify(map).setCamera(.value(fittedCamera), animated: .value(false)).called(1)
     }
 }

@@ -34,8 +34,10 @@ protocol CameraCoordinating: AnyObject {
 /// Coordinates camera requests and suppresses feedback until the map becomes idle.
 @MainActor
 final class CameraCoordinator: CameraCoordinating {
-    // This records the last scheduled request, before the deferred map update executes.
+    // Tracks the last state request, including binding feedback that needs no native update.
     private var snapshotCamera: MapViewCamera?
+    private var lastCameraWrittenToBinding: MapViewCamera?
+    private var deferredCameraBindingUpdate: (@MainActor () -> Void)?
     private let updates: any CameraUpdateGating
 
     init(updates: any CameraUpdateGating = CameraUpdateGate()) {
@@ -51,14 +53,23 @@ final class CameraCoordinator: CameraCoordinating {
         // Content inset changes interrupt animations. MapLibre reframes active tracking itself.
         let isReframing = reframing
             && !(camera.state.isTrackingUserLocation && mapView.userTrackingMode != .none)
+        // Return if this value came from the map and already describes its camera, unless reframing is needed.
+        if camera == lastCameraWrittenToBinding, !isReframing {
+            snapshotCamera = camera
+            lastCameraWrittenToBinding = nil
+            return
+        }
         guard camera != snapshotCamera || isReframing else { return }
 
+        lastCameraWrittenToBinding = nil
+        deferredCameraBindingUpdate = nil
         snapshotCamera = camera
-        updates.run(unlock: true) { [weak self, weak updates] in
-            guard self != nil else {
+        updates.run(unlock: true, completion: .idleAfterStart) { [weak self, weak updates] in
+            guard let self else {
                 updates?.cancel()
                 return
             }
+            deferredCameraBindingUpdate = nil
             mapView.apply(camera: camera, animated: animated)
         }
     }
@@ -75,20 +86,31 @@ final class CameraCoordinator: CameraCoordinating {
         case .programmatic, .resetNorth, .transitionCancelled:
             return
         }
-        guard !updates.isClosed else { return }
-        updates.run(unlock: false) { [weak self, weak updates] in
-            guard self != nil else {
-                updates?.cancel()
-                return
-            }
-            onChange(.center(
+        deferredCameraBindingUpdate = { [weak self] in
+            let reportedCamera = MapViewCamera.center(
                 mapView.centerCoordinate,
                 zoom: mapView.zoomLevel,
                 pitch: mapView.camera.pitch,
                 pitchRange: mapView.cameraPitchRange,
                 direction: mapView.direction,
                 reason: reason
-            ))
+            )
+            self?.lastCameraWrittenToBinding = reportedCamera
+            onChange(reportedCamera)
+        }
+        guard !updates.isClosed else { return }
+        scheduleGestureReport()
+    }
+
+    private func scheduleGestureReport() {
+        updates.run(unlock: false, completion: .idleAndExecution) { [weak self, weak updates] in
+            guard let self else {
+                updates?.cancel()
+                return
+            }
+            let updateBinding = deferredCameraBindingUpdate
+            deferredCameraBindingUpdate = nil
+            updateBinding?()
         }
     }
 
@@ -109,9 +131,15 @@ final class CameraCoordinator: CameraCoordinating {
 
     func mapHasIdled() {
         updates.finish()
+        // Gesture changes during a closed gate still need to reach the camera binding.
+        // Once the gate opens, queue a binding write with the map's final camera position.
+        guard deferredCameraBindingUpdate != nil, !updates.isClosed else { return }
+        scheduleGestureReport()
+        updates.finish()
     }
 
     func mapWasRemoved() {
+        deferredCameraBindingUpdate = nil
         updates.cancel()
     }
 }

@@ -66,6 +66,17 @@ struct MapViewCoordinatorCameraTests {
         ).called(1)
     }
 
+    @Test("In-progress region changes forward the map and reason to the camera coordinator")
+    func forwardRegionChanging() {
+        // Report a pan while the map is still moving.
+        mapCoordinator.handleRegionChanging(map, reason: .gesturePan)
+
+        // Verify feedback does not wait for the final region callback.
+        verify(cameraCoordinator).applyCameraChangeFromMapUpdate(
+            .matching { $0 === map }, reason: .value(.gesturePan), onChange: .any
+        ).called(1)
+    }
+
     @Test("Resize forwards the current binding and style-dependent animation", arguments: [false, true])
     func forwardResize(hasStyle: Bool) {
         // Prepare the map style state and initial camera binding.

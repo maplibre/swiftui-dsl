@@ -26,7 +26,7 @@ struct CameraCoordinatorResizeTests {
         // Resize with the same camera.
         coordinator.refitAfterResize(map, camera: camera, disabled: false, animated: true)
 
-        verify(updates).run(unlock: .value(true), .any).called(2)
+        verify(updates).run(unlock: .value(true), completion: .value(.idleAfterStart), .any).called(2)
     }
 
     @Test("Resize preserves centered and tracking cameras", arguments: [
@@ -42,7 +42,7 @@ struct CameraCoordinatorResizeTests {
         // Resize with the same camera.
         coordinator.refitAfterResize(map, camera: camera, disabled: false, animated: true)
 
-        verify(updates).run(unlock: .value(true), .any).called(1)
+        verify(updates).run(unlock: .value(true), completion: .value(.idleAfterStart), .any).called(1)
     }
 
     @Test("Resize does not refit when .mapCameraDisabled(true) is set")
@@ -53,7 +53,7 @@ struct CameraCoordinatorResizeTests {
         coordinator.applyCameraChangeFromStateUpdate(map, camera: camera)
         coordinator.refitAfterResize(map, camera: camera, disabled: mapCameraDisabled, animated: true)
 
-        verify(updates).run(unlock: .any, .any).called(1)
+        verify(updates).run(unlock: .any, completion: .any, .any).called(1)
     }
 
     @Test("Resize skips a map without a size")
@@ -65,7 +65,7 @@ struct CameraCoordinatorResizeTests {
         coordinator.applyCameraChangeFromStateUpdate(map, camera: camera)
         coordinator.refitAfterResize(map, camera: camera, disabled: false, animated: true)
 
-        verify(updates).run(unlock: .any, .any).called(1)
+        verify(updates).run(unlock: .any, completion: .any, .any).called(1)
     }
 
     @Test("Resize cannot replace a newer binding with the previous camera request")
@@ -75,26 +75,26 @@ struct CameraCoordinatorResizeTests {
 
         // Schedule the initial camera request.
         coordinator.applyCameraChangeFromStateUpdate(map, camera: previousCamera)
-        verify(updates).run(unlock: .value(true), .any).called(1)
+        verify(updates).run(unlock: .value(true), completion: .value(.idleAfterStart), .any).called(1)
         updates.reset([.verify])
 
         // Resize with a newer camera request.
         coordinator.refitAfterResize(map, camera: newerCamera, disabled: false, animated: true)
 
-        verify(updates).run(unlock: .any, .any).called(0)
+        verify(updates).run(unlock: .any, completion: .any, .any).called(0)
     }
 
     @Test("Resize without a previous camera request does not schedule work")
     func beforeSnapshotCameraSet() {
         coordinator.refitAfterResize(map, camera: .boundingBox(.arrange()), disabled: false, animated: true)
-        verify(updates).run(unlock: .any, .any).called(0)
+        verify(updates).run(unlock: .any, completion: .any, .any).called(0)
     }
 
     @Test("Resize forwards the requested animation setting to the map")
     func forwardAnimation() {
         let camera = MapViewCamera.boundingBox(.arrange())
         coordinator.applyCameraChangeFromStateUpdate(map, camera: camera)
-        given(updates).run(unlock: .any, .any).willProduce { _, update in update() }
+        given(updates).run(unlock: .any, completion: .any, .any).willProduce { _, _, update in update() }
 
         coordinator.refitAfterResize(map, camera: camera, disabled: false, animated: false)
         verify(map).setVisibleCoordinateBounds(

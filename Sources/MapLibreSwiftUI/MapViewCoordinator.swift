@@ -294,9 +294,7 @@ MLNMapViewDelegate {
     }
 
     func handleRegionChange(_ mapView: MLNMapViewRepresentable, reason: MLNCameraChangeReason) {
-        // TODO: We could put this in regionIsChangingWith if we calculate significant change/debounce.
-        // regionIsChangingWith is not called for the final update, so we need to call updateViewProxy
-        // in both modes here.
+        // The in-progress callback does not include the final camera update.
         updateViewProxy(mapView: mapView, reason: reason)
 
         guard let changeReason = CameraChangeReason(reason) else {
@@ -342,9 +340,15 @@ MLNMapViewDelegate {
 
     @MainActor
     public func mapView(_ mapView: MLNMapView, regionIsChangingWith reason: MLNCameraChangeReason) {
+        handleRegionChanging(mapView, reason: reason)
+    }
+
+    func handleRegionChanging(_ mapView: MLNMapViewRepresentable, reason: MLNCameraChangeReason) {
         if proxyUpdateMode == .realtime {
             updateViewProxy(mapView: mapView, reason: reason)
         }
+        guard let changeReason = CameraChangeReason(reason) else { return }
+        applyCameraChangeFromMapUpdate(mapView, reason: changeReason)
     }
 
     @MainActor
