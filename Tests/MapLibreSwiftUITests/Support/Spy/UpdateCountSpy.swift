@@ -1,5 +1,5 @@
 @MainActor
-final class CameraUpdateSpy {
+final class UpdateCountSpy {
     private let calls = AsyncStream.makeStream(of: Int.self)
     private(set) var callCount = 0
 

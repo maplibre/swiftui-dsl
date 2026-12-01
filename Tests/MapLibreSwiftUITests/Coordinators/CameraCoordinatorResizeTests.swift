@@ -61,26 +61,29 @@ struct CameraCoordinatorResizeTests {
         let map = MockMLNMapViewRepresentable(policy: .relaxedVoid)
         given(map).frame.willReturn(.zero)
 
+        // Schedule the initial camera request.
         let camera = MapViewCamera.boundingBox(.arrange())
         coordinator.applyCameraChangeFromStateUpdate(map, camera: camera)
-        coordinator.refitAfterResize(map, camera: camera, disabled: false, animated: true)
-
-        verify(updates).run(unlock: .any, completion: .any, .any).called(1)
-    }
-
-    @Test("Resize cannot replace a newer binding with the previous camera request")
-    func preserveNewerBinding() {
-        let previousCamera = MapViewCamera.boundingBox(.arrange())
-        let newerCamera = MapViewCamera.boundingBox(.arrange(ne: .init(latitude: 10, longitude: 20)))
-
-        // Schedule the initial camera request.
-        coordinator.applyCameraChangeFromStateUpdate(map, camera: previousCamera)
         verify(updates).run(unlock: .value(true), completion: .value(.idleAfterStart), .any).called(1)
         updates.reset([.verify])
 
-        // Resize with a newer camera request.
-        coordinator.refitAfterResize(map, camera: newerCamera, disabled: false, animated: true)
+        // Resize must not schedule a refit before the map has a size.
+        coordinator.refitAfterResize(map, camera: camera, disabled: false, animated: true)
+        verify(updates).run(unlock: .any, completion: .any, .any).called(0)
+    }
 
+    @Test("Resize skips refitting when the binding differs from the last requested camera")
+    func skipRefitForUnappliedBindingChange() {
+        let lastRequestedCamera = MapViewCamera.boundingBox(.arrange())
+        let currentBindingCamera = MapViewCamera.boundingBox(.arrange(ne: .init(latitude: 10, longitude: 20)))
+
+        // Record the camera from the last state update.
+        coordinator.applyCameraChangeFromStateUpdate(map, camera: lastRequestedCamera)
+        verify(updates).run(unlock: .value(true), completion: .value(.idleAfterStart), .any).called(1)
+        updates.reset([.verify])
+
+        // Pass a changed binding value before scheduling its state update.
+        coordinator.refitAfterResize(map, camera: currentBindingCamera, disabled: false, animated: true)
         verify(updates).run(unlock: .any, completion: .any, .any).called(0)
     }
 

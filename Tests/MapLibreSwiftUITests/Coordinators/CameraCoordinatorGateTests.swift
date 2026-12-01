@@ -22,7 +22,7 @@ final class CameraCoordinatorGateTests {
 
     @Test("Idle before a queued gesture report allows the next gesture report")
     func acceptGestureAfterEarlyIdle() async throws {
-        let reported = CameraUpdateSpy()
+        let reported = UpdateCountSpy()
 
         // Report idle before the queued binding write can execute.
         coordinator.applyCameraChangeFromMapUpdate(map, reason: .gesturePan) { _ in reported.run() }
@@ -44,7 +44,7 @@ final class CameraCoordinatorGateTests {
 
     @Test("A state request replaces an active camera update and keeps the gate closed")
     func replaceActiveCamera() async {
-        let applied = CameraUpdateSpy()
+        let applied = UpdateCountSpy()
         given(map).setCenter(.any, zoomLevel: .any, direction: .any, animated: .any)
             .willProduce { _, _, _, _ in applied.run() }
 
@@ -67,8 +67,8 @@ final class CameraCoordinatorGateTests {
 
     @Test("Gesture feedback during camera movement waits for idle")
     func suppressFeedbackUntilIdle() async {
-        let applied = CameraUpdateSpy()
-        let reported = CameraUpdateSpy()
+        let applied = UpdateCountSpy()
+        let reported = UpdateCountSpy()
         var reportedCameras: [MapViewCamera] = []
         given(map).setCenter(.any, zoomLevel: .any, direction: .any, animated: .any)
             .willProduce { _, _, _, _ in applied.run() }
