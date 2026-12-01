@@ -43,7 +43,9 @@ struct MapViewCameraOperationTests {
 
     // MARK: - setZoom Tests
 
-    @Test func setZoom_centeredCamera_updatesZoomCorrectly() {
+    @Test("setZoom applies the requested value to a centered camera")
+    func zoomCenter() {
+        // Prepare the camera state.
         var camera = MapViewCamera.center(
             testCoordinate,
             zoom: 10.0,
@@ -52,13 +54,17 @@ struct MapViewCameraOperationTests {
             direction: testDirection
         )
 
+        // Set the camera zoom.
         camera.setZoom(testZoom)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(of: camera.state, as: .dump, testName: "setZoom_centeredCamera_updatesZoomCorrectly()")
         #expect(camera.lastReasonForChange == .programmatic)
     }
 
-    @Test func setZoom_trackingUserLocationCamera_updatesZoomCorrectly() {
+    @Test("setZoom applies the requested value to a location-tracking camera")
+    func zoomFollow() {
+        // Prepare the camera state.
         var camera = MapViewCamera.trackUserLocation(
             zoom: 10.0,
             pitch: testPitch,
@@ -66,52 +72,80 @@ struct MapViewCameraOperationTests {
             direction: testDirection
         )
 
+        // Set the camera zoom.
         camera.setZoom(testZoom)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(
+            of: camera.state,
+            as: .dump,
+            testName: "setZoom_trackingUserLocationCamera_updatesZoomCorrectly()"
+        )
         #expect(camera.lastReasonForChange == .programmatic)
     }
 
-    @Test func setZoom_trackingUserLocationWithHeadingCamera_updatesZoomCorrectly() {
+    @Test("setZoom applies the requested value to a heading-tracking camera")
+    func zoomHeading() {
+        // Prepare the camera state.
         var camera = MapViewCamera.trackUserLocationWithHeading(
             zoom: 10.0,
             pitch: testPitch,
             pitchRange: testPitchRange
         )
 
+        // Set the camera zoom.
         camera.setZoom(testZoom)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(
+            of: camera.state,
+            as: .dump,
+            testName: "setZoom_trackingUserLocationWithHeadingCamera_updatesZoomCorrectly()"
+        )
         #expect(camera.lastReasonForChange == .programmatic)
     }
 
-    @Test func setZoom_trackingUserLocationWithCourseCamera_updatesZoomCorrectly() {
+    @Test("setZoom applies the requested value to a course-tracking camera")
+    func zoomCourse() {
+        // Prepare the camera state.
         var camera = MapViewCamera.trackUserLocationWithCourse(
             zoom: 10.0,
             pitch: testPitch,
             pitchRange: testPitchRange
         )
 
+        // Set the camera zoom.
         camera.setZoom(testZoom)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(
+            of: camera.state,
+            as: .dump,
+            testName: "setZoom_trackingUserLocationWithCourseCamera_updatesZoomCorrectly()"
+        )
         #expect(camera.lastReasonForChange == .programmatic)
     }
 
-    @Test func setZoom_rectCamera_withProxy_convertsToCenteredCamera() {
+    @Test("setZoom converts a bounding box camera to a centered camera with proxy values")
+    func zoomBounds() {
+        // Prepare the camera state.
         let bounds = MLNCoordinateBounds(
             sw: CLLocationCoordinate2D(latitude: 37.0, longitude: -123.0),
             ne: CLLocationCoordinate2D(latitude: 38.0, longitude: -122.0)
         )
         var camera = MapViewCamera.boundingBox(bounds)
 
+        // Set the camera zoom.
         camera.setZoom(testZoom, proxy: mockProxy)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(of: camera.state, as: .dump, testName: "setZoom_rectCamera_withProxy_convertsToCenteredCamera()")
         #expect(camera.lastReasonForChange == .programmatic)
     }
 
-    @Test func setZoom_rectCamera_withoutProxy_doesNothing() {
+    @Test("setZoom preserves a bounding box camera when no proxy is available")
+    func zoomBoundsWithoutProxy() {
+        // Prepare the camera state.
         let bounds = MLNCoordinateBounds(
             sw: CLLocationCoordinate2D(latitude: 37.0, longitude: -123.0),
             ne: CLLocationCoordinate2D(latitude: 38.0, longitude: -122.0)
@@ -119,15 +153,19 @@ struct MapViewCameraOperationTests {
         var camera = MapViewCamera.boundingBox(bounds)
         let originalState = camera.state
 
+        // Set the camera zoom.
         camera.setZoom(testZoom)
 
+        // Verify the camera state and change reason.
         #expect(camera.state == originalState)
         #expect(camera.lastReasonForChange == .programmatic) // Still set from constructor
     }
 
     // MARK: - incrementZoom Tests
 
-    @Test func incrementZoom_centeredCamera_incrementsZoomCorrectly() {
+    @Test("incrementZoom applies the requested value to a centered camera")
+    func incrementCenter() {
+        // Prepare the camera state.
         var camera = MapViewCamera.center(
             testCoordinate,
             zoom: 10.0,
@@ -136,21 +174,29 @@ struct MapViewCameraOperationTests {
             direction: testDirection
         )
 
+        // Increment the camera zoom.
         camera.incrementZoom(by: 2.5)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(of: camera.state, as: .dump, testName: "incrementZoom_centeredCamera_incrementsZoomCorrectly()")
         #expect(camera.lastReasonForChange == .programmatic)
     }
 
-    @Test func incrementZoom_negativeIncrement_decrementsZoom() {
+    @Test("A negative zoom increment decreases the centered camera zoom")
+    func incrementNegative() {
+        // Prepare the camera state.
         var camera = MapViewCamera.center(testCoordinate, zoom: 10.0)
 
+        // Increment the camera zoom.
         camera.incrementZoom(by: -3.0)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(of: camera.state, as: .dump, testName: "incrementZoom_negativeIncrement_decrementsZoom()")
     }
 
-    @Test func incrementZoom_trackingUserLocationCamera_incrementsZoomCorrectly() {
+    @Test("incrementZoom applies the requested value to a location-tracking camera")
+    func incrementFollow() {
+        // Prepare the camera state.
         var camera = MapViewCamera.trackUserLocation(
             zoom: 8.0,
             pitch: testPitch,
@@ -158,48 +204,80 @@ struct MapViewCameraOperationTests {
             direction: testDirection
         )
 
+        // Increment the camera zoom.
         camera.incrementZoom(by: 5.0)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(
+            of: camera.state,
+            as: .dump,
+            testName: "incrementZoom_trackingUserLocationCamera_incrementsZoomCorrectly()"
+        )
     }
 
-    @Test func incrementZoom_trackingUserLocationWithHeadingCamera_incrementsZoomCorrectly() {
+    @Test("incrementZoom applies the requested value to a heading-tracking camera")
+    func incrementHeading() {
+        // Prepare the camera state.
         var camera = MapViewCamera.trackUserLocationWithHeading(
             zoom: 12.0,
             pitch: testPitch,
             pitchRange: testPitchRange
         )
 
+        // Increment the camera zoom.
         camera.incrementZoom(by: -2.0)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(
+            of: camera.state,
+            as: .dump,
+            testName: "incrementZoom_trackingUserLocationWithHeadingCamera_incrementsZoomCorrectly()"
+        )
     }
 
-    @Test func incrementZoom_trackingUserLocationWithCourseCamera_incrementsZoomCorrectly() {
+    @Test("incrementZoom applies the requested value to a course-tracking camera")
+    func incrementCourse() {
+        // Prepare the camera state.
         var camera = MapViewCamera.trackUserLocationWithCourse(
             zoom: 14.0,
             pitch: testPitch,
             pitchRange: testPitchRange
         )
 
+        // Increment the camera zoom.
         camera.incrementZoom(by: 1.5)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(
+            of: camera.state,
+            as: .dump,
+            testName: "incrementZoom_trackingUserLocationWithCourseCamera_incrementsZoomCorrectly()"
+        )
     }
 
-    @Test func incrementZoom_rectCamera_withProxy_convertsToCenteredCamera() {
+    @Test("incrementZoom converts a bounding box camera to a centered camera with proxy values")
+    func incrementBounds() {
+        // Prepare the camera state.
         let bounds = MLNCoordinateBounds(
             sw: CLLocationCoordinate2D(latitude: 37.0, longitude: -123.0),
             ne: CLLocationCoordinate2D(latitude: 38.0, longitude: -122.0)
         )
         var camera = MapViewCamera.boundingBox(bounds)
 
+        // Increment the camera zoom.
         camera.incrementZoom(by: 3.0, proxy: mockProxy)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(
+            of: camera.state,
+            as: .dump,
+            testName: "incrementZoom_rectCamera_withProxy_convertsToCenteredCamera()"
+        )
     }
 
-    @Test func incrementZoom_rectCamera_withoutProxy_doesNothing() {
+    @Test("incrementZoom preserves a bounding box camera when no proxy is available")
+    func incrementBoundsWithoutProxy() {
+        // Prepare the camera state.
         let bounds = MLNCoordinateBounds(
             sw: CLLocationCoordinate2D(latitude: 37.0, longitude: -123.0),
             ne: CLLocationCoordinate2D(latitude: 38.0, longitude: -122.0)
@@ -207,14 +285,18 @@ struct MapViewCameraOperationTests {
         var camera = MapViewCamera.boundingBox(bounds)
         let originalState = camera.state
 
+        // Increment the camera zoom.
         camera.incrementZoom(by: 3.0)
 
+        // Verify the camera state and change reason.
         #expect(camera.state == originalState)
     }
 
     // MARK: - setPitch Tests
 
-    @Test func setPitch_centeredCamera_updatesPitchCorrectly() {
+    @Test("setPitch applies the requested value to a centered camera")
+    func pitchCenter() {
+        // Prepare the camera state.
         var camera = MapViewCamera.center(
             testCoordinate,
             zoom: testZoom,
@@ -223,13 +305,17 @@ struct MapViewCameraOperationTests {
             direction: testDirection
         )
 
+        // Set the camera pitch.
         camera.setPitch(testPitch)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(of: camera.state, as: .dump, testName: "setPitch_centeredCamera_updatesPitchCorrectly()")
         #expect(camera.lastReasonForChange == .programmatic)
     }
 
-    @Test func setPitch_trackingUserLocationCamera_updatesPitchCorrectly() {
+    @Test("setPitch applies the requested value to a location-tracking camera")
+    func pitchFollow() {
+        // Prepare the camera state.
         var camera = MapViewCamera.trackUserLocation(
             zoom: testZoom,
             pitch: 0.0,
@@ -237,48 +323,80 @@ struct MapViewCameraOperationTests {
             direction: testDirection
         )
 
+        // Set the camera pitch.
         camera.setPitch(testPitch)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(
+            of: camera.state,
+            as: .dump,
+            testName: "setPitch_trackingUserLocationCamera_updatesPitchCorrectly()"
+        )
     }
 
-    @Test func setPitch_trackingUserLocationWithHeadingCamera_updatesPitchCorrectly() {
+    @Test("setPitch applies the requested value to a heading-tracking camera")
+    func pitchHeading() {
+        // Prepare the camera state.
         var camera = MapViewCamera.trackUserLocationWithHeading(
             zoom: testZoom,
             pitch: 0.0,
             pitchRange: testPitchRange
         )
 
+        // Set the camera pitch.
         camera.setPitch(testPitch)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(
+            of: camera.state,
+            as: .dump,
+            testName: "setPitch_trackingUserLocationWithHeadingCamera_updatesPitchCorrectly()"
+        )
     }
 
-    @Test func setPitch_trackingUserLocationWithCourseCamera_updatesPitchCorrectly() {
+    @Test("setPitch applies the requested value to a course-tracking camera")
+    func pitchCourse() {
+        // Prepare the camera state.
         var camera = MapViewCamera.trackUserLocationWithCourse(
             zoom: testZoom,
             pitch: 0.0,
             pitchRange: testPitchRange
         )
 
+        // Set the camera pitch.
         camera.setPitch(testPitch)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(
+            of: camera.state,
+            as: .dump,
+            testName: "setPitch_trackingUserLocationWithCourseCamera_updatesPitchCorrectly()"
+        )
     }
 
-    @Test func setPitch_rectCamera_withProxy_convertsToCenteredCamera() {
+    @Test("setPitch converts a bounding box camera to a centered camera with proxy values")
+    func pitchBounds() {
+        // Prepare the camera state.
         let bounds = MLNCoordinateBounds(
             sw: CLLocationCoordinate2D(latitude: 37.0, longitude: -123.0),
             ne: CLLocationCoordinate2D(latitude: 38.0, longitude: -122.0)
         )
         var camera = MapViewCamera.boundingBox(bounds)
 
+        // Set the camera pitch.
         camera.setPitch(testPitch, proxy: mockProxy)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(
+            of: camera.state,
+            as: .dump,
+            testName: "setPitch_rectCamera_withProxy_convertsToCenteredCamera()"
+        )
     }
 
-    @Test func setPitch_rectCamera_withoutProxy_doesNothing() {
+    @Test("setPitch preserves a bounding box camera when no proxy is available")
+    func pitchBoundsWithoutProxy() {
+        // Prepare the camera state.
         let bounds = MLNCoordinateBounds(
             sw: CLLocationCoordinate2D(latitude: 37.0, longitude: -123.0),
             ne: CLLocationCoordinate2D(latitude: 38.0, longitude: -122.0)
@@ -286,14 +404,18 @@ struct MapViewCameraOperationTests {
         var camera = MapViewCamera.boundingBox(bounds)
         let originalState = camera.state
 
+        // Set the camera pitch.
         camera.setPitch(testPitch)
 
+        // Verify the camera state and change reason.
         #expect(camera.state == originalState)
     }
 
     // MARK: - setDirection Tests
 
-    @Test func setDirection_centeredCamera_updatesDirectionCorrectly() {
+    @Test("setDirection applies the requested value to a centered camera")
+    func directionCenter() {
+        // Prepare the camera state.
         var camera = MapViewCamera.center(
             testCoordinate,
             zoom: testZoom,
@@ -302,13 +424,17 @@ struct MapViewCameraOperationTests {
             direction: 0.0
         )
 
+        // Set the camera direction.
         camera.setDirection(testDirection)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(of: camera.state, as: .dump, testName: "setDirection_centeredCamera_updatesDirectionCorrectly()")
         #expect(camera.lastReasonForChange == .programmatic)
     }
 
-    @Test func setDirection_trackingUserLocationCamera_updatesDirectionCorrectly() {
+    @Test("setDirection applies the requested value to a location-tracking camera")
+    func directionFollow() {
+        // Prepare the camera state.
         var camera = MapViewCamera.trackUserLocation(
             zoom: testZoom,
             pitch: testPitch,
@@ -316,12 +442,22 @@ struct MapViewCameraOperationTests {
             direction: 0.0
         )
 
+        // Set the camera direction.
         camera.setDirection(testDirection)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(
+            of: camera.state,
+            as: .dump,
+            testName: "setDirection_trackingUserLocationCamera_updatesDirectionCorrectly()"
+        )
     }
 
-    @Test func setDirection_trackingUserLocationWithHeadingCamera_ignoresDirection() {
+    @Test(
+        "A direction change preserves a heading-tracking camera because tracking controls its direction"
+    )
+    func directionHeading() {
+        // Prepare the camera state.
         var camera = MapViewCamera.trackUserLocationWithHeading(
             zoom: testZoom,
             pitch: testPitch,
@@ -329,13 +465,18 @@ struct MapViewCameraOperationTests {
         )
         let originalState = camera.state
 
+        // Set the camera direction.
         camera.setDirection(testDirection)
 
         // Should remain unchanged for heading tracking
         #expect(camera.state == originalState)
     }
 
-    @Test func setDirection_trackingUserLocationWithCourseCamera_ignoresDirection() {
+    @Test(
+        "A direction change preserves a course-tracking camera because tracking controls its direction"
+    )
+    func directionCourse() {
+        // Prepare the camera state.
         var camera = MapViewCamera.trackUserLocationWithCourse(
             zoom: testZoom,
             pitch: testPitch,
@@ -343,25 +484,36 @@ struct MapViewCameraOperationTests {
         )
         let originalState = camera.state
 
+        // Set the camera direction.
         camera.setDirection(testDirection)
 
         // Should remain unchanged for course tracking
         #expect(camera.state == originalState)
     }
 
-    @Test func setDirection_rectCamera_withProxy_convertsToCenteredCamera() {
+    @Test("setDirection converts a bounding box camera to a centered camera with proxy values")
+    func directionBounds() {
+        // Prepare the camera state.
         let bounds = MLNCoordinateBounds(
             sw: CLLocationCoordinate2D(latitude: 37.0, longitude: -123.0),
             ne: CLLocationCoordinate2D(latitude: 38.0, longitude: -122.0)
         )
         var camera = MapViewCamera.boundingBox(bounds)
 
+        // Set the camera direction.
         camera.setDirection(testDirection, proxy: mockProxy)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(
+            of: camera.state,
+            as: .dump,
+            testName: "setDirection_rectCamera_withProxy_convertsToCenteredCamera()"
+        )
     }
 
-    @Test func setDirection_rectCamera_withoutProxy_doesNothing() {
+    @Test("setDirection preserves a bounding box camera when no proxy is available")
+    func directionBoundsWithoutProxy() {
+        // Prepare the camera state.
         let bounds = MLNCoordinateBounds(
             sw: CLLocationCoordinate2D(latitude: 37.0, longitude: -123.0),
             ne: CLLocationCoordinate2D(latitude: 38.0, longitude: -122.0)
@@ -369,19 +521,25 @@ struct MapViewCameraOperationTests {
         var camera = MapViewCamera.boundingBox(bounds)
         let originalState = camera.state
 
+        // Set the camera direction.
         camera.setDirection(testDirection)
 
+        // Verify the camera state and change reason.
         #expect(camera.state == originalState)
     }
 
     // MARK: - CarPlay Pan Tests
 
-    @Test func pan_centeredCamera_upDirection_pansCameraUp() {
+    @Test("Panning up moves a centered camera in the requested direction")
+    func panUp() {
+        // Prepare the camera state.
         var camera = MapViewCamera.center(testCoordinate, zoom: testZoom)
 
+        // Pan the camera.
         camera.pan(.up)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(of: camera.state, as: .dump, testName: "pan_centeredCamera_upDirection_pansCameraUp()")
 
         // Verify the camera moved north (increased latitude)
         if case let .centered(onCoordinate: newCoordinate, _, _, _, _) = camera.state {
@@ -390,12 +548,16 @@ struct MapViewCameraOperationTests {
         }
     }
 
-    @Test func pan_centeredCamera_downDirection_pansCameraDown() {
+    @Test("Panning down moves a centered camera in the requested direction")
+    func panDown() {
+        // Prepare the camera state.
         var camera = MapViewCamera.center(testCoordinate, zoom: testZoom)
 
+        // Pan the camera.
         camera.pan(.down)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(of: camera.state, as: .dump, testName: "pan_centeredCamera_downDirection_pansCameraDown()")
 
         // Verify the camera moved south (decreased latitude)
         if case let .centered(onCoordinate: newCoordinate, _, _, _, _) = camera.state {
@@ -404,12 +566,16 @@ struct MapViewCameraOperationTests {
         }
     }
 
-    @Test func pan_centeredCamera_leftDirection_pansCameraLeft() {
+    @Test("Panning left moves a centered camera in the requested direction")
+    func panLeft() {
+        // Prepare the camera state.
         var camera = MapViewCamera.center(testCoordinate, zoom: testZoom)
 
+        // Pan the camera.
         camera.pan(.left)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(of: camera.state, as: .dump, testName: "pan_centeredCamera_leftDirection_pansCameraLeft()")
 
         // Verify the camera moved west (decreased longitude)
         if case let .centered(onCoordinate: newCoordinate, _, _, _, _) = camera.state {
@@ -418,12 +584,16 @@ struct MapViewCameraOperationTests {
         }
     }
 
-    @Test func pan_centeredCamera_rightDirection_pansCameraRight() {
+    @Test("Panning right moves a centered camera in the requested direction")
+    func panRight() {
+        // Prepare the camera state.
         var camera = MapViewCamera.center(testCoordinate, zoom: testZoom)
 
+        // Pan the camera.
         camera.pan(.right)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(of: camera.state, as: .dump, testName: "pan_centeredCamera_rightDirection_pansCameraRight()")
 
         // Verify the camera moved east (increased longitude)
         if case let .centered(onCoordinate: newCoordinate, _, _, _, _) = camera.state {
@@ -432,12 +602,20 @@ struct MapViewCameraOperationTests {
         }
     }
 
-    @Test func pan_trackingUserLocationCamera_convertsToCenteredCamera() {
+    @Test("pan converts a location-tracking camera to a centered camera with proxy values")
+    func panFollow() {
+        // Prepare the camera state.
         var camera = MapViewCamera.trackUserLocation(zoom: testZoom)
 
+        // Pan the camera.
         camera.pan(.up, proxy: mockProxy)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(
+            of: camera.state,
+            as: .dump,
+            testName: "pan_trackingUserLocationCamera_convertsToCenteredCamera()"
+        )
 
         // Should convert to centered camera
         if case .centered = camera.state {
@@ -447,12 +625,20 @@ struct MapViewCameraOperationTests {
         }
     }
 
-    @Test func pan_trackingUserLocationWithHeadingCamera_convertsToCenteredCamera() {
+    @Test("pan converts a heading-tracking camera to a centered camera with proxy values")
+    func panHeading() {
+        // Prepare the camera state.
         var camera = MapViewCamera.trackUserLocationWithHeading(zoom: testZoom)
 
+        // Pan the camera.
         camera.pan(.down, proxy: mockProxy)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(
+            of: camera.state,
+            as: .dump,
+            testName: "pan_trackingUserLocationWithHeadingCamera_convertsToCenteredCamera()"
+        )
 
         // Should convert to centered camera
         if case .centered = camera.state {
@@ -462,12 +648,20 @@ struct MapViewCameraOperationTests {
         }
     }
 
-    @Test func pan_trackingUserLocationWithCourseCamera_convertsToCenteredCamera() {
+    @Test("pan converts a course-tracking camera to a centered camera with proxy values")
+    func panCourse() {
+        // Prepare the camera state.
         var camera = MapViewCamera.trackUserLocationWithCourse(zoom: testZoom)
 
+        // Pan the camera.
         camera.pan(.left, proxy: mockProxy)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(
+            of: camera.state,
+            as: .dump,
+            testName: "pan_trackingUserLocationWithCourseCamera_convertsToCenteredCamera()"
+        )
 
         // Should convert to centered camera
         if case .centered = camera.state {
@@ -477,16 +671,20 @@ struct MapViewCameraOperationTests {
         }
     }
 
-    @Test func pan_rectCamera_withProxy_convertsToCenteredCamera() {
+    @Test("pan converts a bounding box camera to a centered camera with proxy values")
+    func panBounds() {
+        // Prepare the camera state.
         let bounds = MLNCoordinateBounds(
             sw: CLLocationCoordinate2D(latitude: 37.0, longitude: -123.0),
             ne: CLLocationCoordinate2D(latitude: 38.0, longitude: -122.0)
         )
         var camera = MapViewCamera.boundingBox(bounds)
 
+        // Pan the camera.
         camera.pan(.right, proxy: mockProxy)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(of: camera.state, as: .dump, testName: "pan_rectCamera_withProxy_convertsToCenteredCamera()")
 
         // Should convert to centered camera
         if case .centered = camera.state {
@@ -496,16 +694,20 @@ struct MapViewCameraOperationTests {
         }
     }
 
-    @Test func pan_rectCamera_withoutProxy_usesDefaults() {
+    @Test("Panning a bounding box camera without a proxy uses default camera values")
+    func panBoundsWithoutProxy() {
+        // Prepare the camera state.
         let bounds = MLNCoordinateBounds(
             sw: CLLocationCoordinate2D(latitude: 37.0, longitude: -123.0),
             ne: CLLocationCoordinate2D(latitude: 38.0, longitude: -122.0)
         )
         var camera = MapViewCamera.boundingBox(bounds)
 
+        // Pan the camera.
         camera.pan(.up)
 
-        assertSnapshot(of: camera.state, as: .dump)
+        // Compare the camera state with its reference.
+        assertSnapshot(of: camera.state, as: .dump, testName: "pan_rectCamera_withoutProxy_usesDefaults()")
 
         // Should convert to centered camera using defaults
         if case let .centered(onCoordinate: coordinate, zoom: zoom, _, _, _) = camera.state {
@@ -523,13 +725,16 @@ struct MapViewCameraOperationTests {
         }
     }
 
-    @Test func pan_zoomSensitivity_higherZoomMeansSmallerMovement() {
+    @Test("Higher zoom reduces the movement from a camera pan")
+    func panSensitivity() {
+        // Prepare the camera state.
         let highZoomCamera = MapViewCamera.center(testCoordinate, zoom: 20.0)
         let lowZoomCamera = MapViewCamera.center(testCoordinate, zoom: 5.0)
 
         var highZoomCameraCopy = highZoomCamera
         var lowZoomCameraCopy = lowZoomCamera
 
+        // Pan the camera.
         highZoomCameraCopy.pan(.up)
         lowZoomCameraCopy.pan(.up)
 
@@ -541,6 +746,7 @@ struct MapViewCameraOperationTests {
             return
         }
 
+        // Prepare the camera state.
         let highZoomDelta = highZoomCoord.latitude - testCoordinate.latitude
         let lowZoomDelta = lowZoomCoord.latitude - testCoordinate.latitude
 

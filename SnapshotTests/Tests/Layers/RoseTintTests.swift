@@ -5,8 +5,9 @@ import Testing
 
 @MainActor
 struct RoseTintTests {
-    @Test
+    @Test("A translucent background layer tints the map pink")
     func snapshot() async throws {
+        // Compare the rendered map with its reference image.
         try await assertView {
             MapView(styleURL: demoTilesURL, camera: .constant(.center(switzerland, zoom: 6))) {
                 BackgroundLayer(identifier: "rose-colored-glasses")

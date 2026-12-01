@@ -33,12 +33,16 @@ struct MapViewCoordinatorCameraTests {
         // Prepare the original camera binding.
         let original = BindingSpy(MapViewCamera.default())
         let current = BindingSpy(MapViewCamera.default())
+
+        // Forward the map event.
         mapCoordinator.parent = .arrange(camera: original.binding)
 
         // Capture a camera report callback without invoking it.
         var onChange: (@MainActor (MapViewCamera) -> Void)?
         given(cameraCoordinator).applyCameraChangeFromMapUpdate(.any, reason: .any, onChange: .any)
             .willProduce { _, _, callback in onChange = callback }
+
+        // Report the native camera change.
         mapCoordinator.applyCameraChangeFromMapUpdate(map, reason: .gesturePan)
 
         // Replace the parent with a different camera binding.
@@ -47,6 +51,8 @@ struct MapViewCoordinatorCameraTests {
         // Invoke the captured callback with a camera report.
         let camera = MapViewCamera.center(.init(latitude: 12, longitude: 23), zoom: 14, reason: .gesturePan)
         let reportChange = try #require(onChange)
+
+        // Deliver the captured camera report.
         reportChange(camera)
 
         // Verify only the current binding receives the report.
@@ -56,20 +62,31 @@ struct MapViewCoordinatorCameraTests {
     }
 
     @Test("Gesture feedback preserves the current binding animation preference", arguments: [false, true])
-    func preserveCameraAnimationPreference(animated: Bool) throws {
+    func preserveAnimation(animated: Bool) throws {
         // Capture feedback before the current binding preference changes.
         let camera = BindingSpy(MapViewCamera.default(animated: !animated))
+
+        // Forward the map event.
         mapCoordinator.parent = .arrange(camera: camera.binding)
+
+        // Prepare the camera update state.
         var onChange: (@MainActor (MapViewCamera) -> Void)?
         given(cameraCoordinator).applyCameraChangeFromMapUpdate(.any, reason: .any, onChange: .any)
             .willProduce { _, _, callback in onChange = callback }
+
+        // Report the native camera change.
         mapCoordinator.applyCameraChangeFromMapUpdate(map, reason: .gesturePan)
 
         // Update the preference before the callback writes the binding.
         camera.value.animated = animated
+
+        // Prepare the camera update state.
         let reportChange = try #require(onChange)
+
+        // Deliver the captured camera report.
         reportChange(.center(.init(latitude: 12, longitude: 23), zoom: 14, reason: .gesturePan))
 
+        // Verify the coordinator calls and state.
         #expect(camera.writes == [.center(.init(latitude: 12, longitude: 23), zoom: 14,
                                           reason: .gesturePan, animated: animated)])
     }
@@ -102,6 +119,8 @@ struct MapViewCoordinatorCameraTests {
         let style = hasStyle ? MLNStyle() : nil
         given(map).style.willReturn(style)
         let camera = BindingSpy(MapViewCamera.default())
+
+        // Forward the map event.
         mapCoordinator.parent = .arrange(camera: camera.binding)
 
         // Change the bound camera before the resize event.

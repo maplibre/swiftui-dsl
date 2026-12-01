@@ -7,8 +7,9 @@ import Testing
 
 @MainActor
 struct LinearGradientTests {
-    @Test
+    @Test("A line renders a linear color gradient")
     func snapshot() async throws {
+        // Compare the rendered map with its reference image.
         try await assertView {
             let source = ShapeSource(identifier: "gradient-line", options: [.lineDistanceMetrics: true]) {
                 MLNPolylineFeature(coordinates: [
