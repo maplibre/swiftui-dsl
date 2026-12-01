@@ -26,18 +26,9 @@ enum MapLifecycleEvent: Sendable {
 
 @MainActor
 final class MapEventForwardingSpy {
-    private let calls = AsyncStream.makeStream(of: MapLifecycleEvent.self)
     private(set) var events: [MapLifecycleEvent] = []
-
-    var currentEvent: MapLifecycleEvent? {
-        get async {
-            var iterator = calls.stream.makeAsyncIterator()
-            return await iterator.next()
-        }
-    }
 
     func record(_ event: MapLifecycleEvent) {
         events.append(event)
-        calls.continuation.yield(event)
     }
 }
