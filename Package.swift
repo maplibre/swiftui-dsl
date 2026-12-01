@@ -4,7 +4,7 @@
 import CompilerPluginSupport
 import PackageDescription
 
-let enableDeveloperTools = false
+let enableDeveloperTools = true
 let defaultTraits: Set<String> = if enableDeveloperTools {
     ["MapLibreDeveloper"]
 } else {
