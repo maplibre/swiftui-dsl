@@ -1,24 +1,6 @@
-import InternalUtils
 import MapLibre
 import MapLibreSwiftDSL
 import SwiftUI
-
-/// Identifies the activity this ``MapView`` is being used for. Useful for debugging purposes.
-public enum MapActivity: Int, CustomStringConvertible {
-    /// Navigation in a standard window. Default.
-    case standard = 0
-    /// Navigation in a CarPlay template.
-    case carplay = 2025
-
-    public var description: String {
-        switch self {
-        case .standard:
-            "standard"
-        case .carplay:
-            "carplay"
-        }
-    }
-}
 
 public struct MapView<T: MapViewHostViewController>: UIViewControllerRepresentable {
     public typealias UIViewControllerType = T
@@ -47,14 +29,19 @@ public struct MapView<T: MapViewHostViewController>: UIViewControllerRepresentab
 
     private var locationManager: MLNLocationManager?
 
-    let activity: MapActivity
-
+    /// Creates a map with a custom view controller.
+    ///
+    /// - Parameters:
+    ///   - makeViewController: The expression that creates the map view controller.
+    ///   - styleURL: The URL of the map style.
+    ///   - camera: The binding that controls and receives camera changes.
+    ///   - locationManager: The location manager, or `nil` to use the default manager.
+    ///   - makeMapContent: The sources and style layers to display.
     public init(
         makeViewController: @autoclosure @escaping () -> T,
         styleURL: URL,
         camera: Binding<MapViewCamera> = .constant(.default()),
         locationManager: MLNLocationManager? = nil,
-        activity: MapActivity = .standard,
         @MapViewContentBuilder _ makeMapContent: () -> some StyleLayerCollection = { [] }
     ) {
         self.makeViewController = makeViewController
@@ -62,7 +49,6 @@ public struct MapView<T: MapViewHostViewController>: UIViewControllerRepresentab
         _camera = camera
         userLayers = makeMapContent().layers
         self.locationManager = locationManager
-        self.activity = activity
     }
 
     public func makeCoordinator() -> MapViewCoordinator<T> {
@@ -249,7 +235,6 @@ public extension MapView where T == MLNMapViewController {
             styleURL: styleURL,
             camera: camera,
             locationManager: locationManager,
-            activity: activity,
             makeMapContent
         )
     }

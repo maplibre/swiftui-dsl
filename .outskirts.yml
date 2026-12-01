@@ -1,0 +1,10 @@
+retain_public: true
+disable_redundant_public_analysis: true
+retain_swift_ui_previews: true
+disable_platform_conditional_retention: false
+# The result builder protocol enforces method signatures without existential uses.
+report_exclude:
+  - Sources/MapLibreSwiftDSL/Support/DefaultResultBuilder.swift:redundantProtocol
+  - Sources/MapLibreSwiftDSL/MapControls.swift:redundantProtocol
+  - Sources/MapLibreSwiftDSL/MapViewContentBuilder.swift:redundantProtocol
+  - Sources/MapLibreSwiftDSL/ShapeDataBuilder.swift:redundantProtocol
