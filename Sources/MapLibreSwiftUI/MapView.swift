@@ -189,7 +189,7 @@ public struct MapView<T: MapViewHostViewController>: UIViewControllerRepresentab
     ///
     /// - Parameter coordinator: The coordinator of the removed map view.
     public static func dismantleUIViewController(_: T, coordinator: MapViewCoordinator<T>) {
-        coordinator.cancelCameraUpdate()
+        coordinator.mapWasRemoved()
     }
 
     /// Starts location and heading updates on a location manager that replaced another one.

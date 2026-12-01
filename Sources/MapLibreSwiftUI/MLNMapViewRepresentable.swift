@@ -14,6 +14,9 @@ import MapLibre
 ///
 /// This is primarily used to abstract the MLNMapView for testing.
 public protocol MLNMapViewRepresentable: AnyObject {
+    /// The current map style, or `nil` before a style is available.
+    @MainActor var style: MLNStyle? { get }
+
     @MainActor var userTrackingMode: MLNUserTrackingMode { get set }
     @MainActor func setUserTrackingMode(_ mode: MLNUserTrackingMode, animated: Bool, completionHandler: (() -> Void)?)
 
@@ -55,6 +58,4 @@ public protocol MLNMapViewRepresentable: AnyObject {
     ) -> [any MLNFeature]
 }
 
-extension MLNMapView: MLNMapViewRepresentable {
-    // No definition
-}
+extension MLNMapView: MLNMapViewRepresentable {}
