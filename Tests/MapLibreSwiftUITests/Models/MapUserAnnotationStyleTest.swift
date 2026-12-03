@@ -2,9 +2,8 @@ import Testing
 @testable import MapLibreSwiftUI
 
 struct MapUserAnnotationStyleTest {
-    @Test("Annotation style conversion preserves each configured native value")
+    @Test("The MapUserAnnotationStyle values are properly assigned")
     func values() {
-        // Prepare the annotation style.
         let custom = MapUserAnnotationStyle(
             approximateHaloBorderColor: .orange,
             approximateHaloBorderWidth: 50,
@@ -16,11 +15,8 @@ struct MapUserAnnotationStyleTest {
             puckShadowColor: .pink,
             puckShadowOpacity: 0.1
         )
-
-        // Convert the style to native values.
         let mlnValue = custom.value
 
-        // Verify each native style value.
         #expect(mlnValue.approximateHaloBorderColor == .systemOrange)
         #expect(mlnValue.approximateHaloBorderWidth == 50)
         #expect(mlnValue.approximateHaloFillColor == .systemBlue)

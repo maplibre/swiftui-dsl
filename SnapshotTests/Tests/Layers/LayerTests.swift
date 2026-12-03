@@ -3,17 +3,15 @@ import Testing
 
 @MainActor
 struct LayerTests {
-    @Test("A fill layer renders the configured polygon")
+    @Test
     func fill() async throws {
-        // Compare the rendered map with its reference image.
         try await assertView {
             FillStyleLayerPreview()
         }
     }
 
-    @Test("A polyline layer renders the configured line")
+    @Test
     func polyline() async throws {
-        // Compare the rendered map with its reference image.
         try await assertView {
             PolylineMapView(styleURL: demoTilesURL)
                 .ignoresSafeArea(.all)

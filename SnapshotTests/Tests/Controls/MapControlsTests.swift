@@ -8,10 +8,9 @@ struct MapControlsTests {
     // NOTE: The map views in this test intentionally have a non-north orientation
     // so that the compass will be rendered if present.
 
-    @Test("An empty control collection hides the default map controls")
-    func empty() async throws {
-        // Compare the rendered map with its reference image.
-        try await assertView(content: {
+    @Test
+    func emptyControls() async throws {
+        try await assertView {
             MapView(
                 styleURL: demoTilesURL,
                 camera: .constant(.center(CLLocationCoordinate2D(), zoom: 4, direction: 45))
@@ -19,13 +18,12 @@ struct MapControlsTests {
             .mapControls {
                 // No controls
             }
-        }, testName: "emptyControls()")
+        }
     }
 
-    @Test("A logo-only control collection shows only the logo")
-    func logo() async throws {
-        // Compare the rendered map with its reference image.
-        try await assertView(content: {
+    @Test
+    func logoOnly() async throws {
+        try await assertView {
             MapView(
                 styleURL: demoTilesURL,
                 camera: .constant(.center(CLLocationCoordinate2D(), zoom: 4, direction: 45))
@@ -33,13 +31,12 @@ struct MapControlsTests {
             .mapControls {
                 LogoView()
             }
-        }, testName: "logoOnly()")
+        }
     }
 
-    @Test("The logo follows its requested top-left position")
-    func logoPosition() async throws {
-        // Compare the rendered map with its reference image.
-        try await assertView(content: {
+    @Test
+    func logoChangePosition() async throws {
+        try await assertView {
             MapView(
                 styleURL: demoTilesURL,
                 camera: .constant(.center(CLLocationCoordinate2D(), zoom: 4, direction: 45))
@@ -48,13 +45,12 @@ struct MapControlsTests {
                 LogoView()
                     .position(.topLeft)
             }
-        }, testName: "logoChangePosition()")
+        }
     }
 
-    @Test("A compass-only control collection shows only the compass")
-    func compass() async throws {
-        // Compare the rendered map with its reference image.
-        try await assertView(content: {
+    @Test
+    func compassOnly() async throws {
+        try await assertView {
             MapView(
                 styleURL: demoTilesURL,
                 camera: .constant(.center(CLLocationCoordinate2D(), zoom: 4, direction: 45))
@@ -62,13 +58,12 @@ struct MapControlsTests {
             .mapControls {
                 CompassView()
             }
-        }, testName: "compassOnly()")
+        }
     }
 
-    @Test("The compass follows its requested top-left position")
-    func compassPosition() async throws {
-        // Compare the rendered map with its reference image.
-        try await assertView(content: {
+    @Test
+    func compassChangePosition() async throws {
+        try await assertView {
             MapView(
                 styleURL: demoTilesURL,
                 camera: .constant(.center(CLLocationCoordinate2D(), zoom: 4, direction: 45))
@@ -77,13 +72,12 @@ struct MapControlsTests {
                 CompassView()
                     .position(.topLeft)
             }
-        }, testName: "compassChangePosition()")
+        }
     }
 
-    @Test("An attribution-only control collection shows only attribution")
-    func attribution() async throws {
-        // Compare the rendered map with its reference image.
-        try await assertView(content: {
+    @Test
+    func attributionOnly() async throws {
+        try await assertView {
             MapView(
                 styleURL: demoTilesURL,
                 camera: .constant(.center(CLLocationCoordinate2D(), zoom: 4, direction: 45))
@@ -91,13 +85,12 @@ struct MapControlsTests {
             .mapControls {
                 AttributionButton()
             }
-        }, testName: "attributionOnly()")
+        }
     }
 
-    @Test("Attribution follows its requested top-left position")
-    func attributionPosition() async throws {
-        // Compare the rendered map with its reference image.
-        try await assertView(content: {
+    @Test
+    func attributionChangePosition() async throws {
+        try await assertView {
             MapView(
                 styleURL: demoTilesURL,
                 camera: .constant(.center(CLLocationCoordinate2D(), zoom: 4, direction: 45))
@@ -106,6 +99,6 @@ struct MapControlsTests {
                 AttributionButton()
                     .position(.topLeft)
             }
-        }, testName: "attributionChangePosition()")
+        }
     }
 }

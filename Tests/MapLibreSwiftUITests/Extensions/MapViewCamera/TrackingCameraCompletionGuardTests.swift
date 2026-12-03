@@ -18,14 +18,11 @@ struct TrackingCameraCompletionGuardTests {
         .trackUserLocationWithHeading(pitch: 30),
         .trackUserLocationWithCourse(pitch: 30),
     ])
-    func skipChangedMinimum(camera: MapViewCamera) {
-        // Prepare the camera update state.
+    func skipChangedTrackingMinimum(camera: MapViewCamera) {
         given(map).userTrackingMode.willReturn(.none)
 
-        // Apply the camera configuration.
         map.apply(camera: camera, animated: true)
 
-        // Verify the native camera updates.
         verify(map).minimumPitch(newValue: .any).setCalled(0)
     }
 
@@ -34,14 +31,11 @@ struct TrackingCameraCompletionGuardTests {
         .trackUserLocationWithHeading(pitch: 30),
         .trackUserLocationWithCourse(pitch: 30),
     ])
-    func skipChangedMaximum(camera: MapViewCamera) {
-        // Prepare the camera update state.
+    func skipChangedTrackingMaximum(camera: MapViewCamera) {
         given(map).userTrackingMode.willReturn(.none)
 
-        // Apply the camera configuration.
         map.apply(camera: camera, animated: true)
 
-        // Verify the native camera updates.
         verify(map).maximumPitch(newValue: .any).setCalled(0)
     }
 }

@@ -7,58 +7,51 @@ import Testing
 @MainActor
 struct MapUserLocationTests {
     @Test("Showing location uses the installed manager without starting tracking")
-    func showLocation() throws {
-        // Prepare the map and location manager.
+    func showingLocationUsesInstalledManagerWithoutTracking() throws {
         let manager = RecordingLocationManager()
         let map = MLNMapView()
         map.locationManager = manager
         let coordinator = try makeCoordinator()
 
-        // Update location visibility.
         coordinator.updateUserLocationVisibility(true, on: map)
 
-        // Verify visibility without camera tracking.
+        // An app can show the user location annotation while keeping the camera
+        // centered on a route preview. Setting userTrackingMode to .follow would
+        // instead let location updates move the camera.
         #expect(map.showsUserLocation)
         #expect(map.userTrackingMode == .none)
 
-        // Verify the installed manager handles location updates.
+        // An app can supply simulated locations to MLNMapView. Showing the annotation
+        // should use that source and leave permission requests under the existing policy.
         #expect(map.locationManager === manager)
         #expect(manager.locationStarts == 1)
         #expect(map.shouldRequestAuthorizationToUseLocationServices)
     }
 
     @Test("Unchanged visibility respects Native shutdown after a location error")
-    func preserveShutdown() throws {
-        // Prepare the map and location manager.
+    func unchangedVisibilityRespectsLocationErrorShutdown() throws {
         let map = MLNMapView()
         let manager = RecordingLocationManager()
         map.locationManager = manager
         let coordinator = try makeCoordinator()
-
-        // Update location visibility.
         coordinator.updateUserLocationVisibility(true, on: map)
 
-        // Simulate Native disabling location after an authorization error.
+        // MLNMapView clears showsUserLocation on .denied. The last value passed
+        // to mapUserLocationVisible is still true, so the two values now differ.
         manager.delegate?.locationManager(manager, didFailWithError: CLError(.denied))
-
-        // Verify location visibility and manager activity.
         #expect(!map.showsUserLocation)
-
-        // Prepare the map and location manager.
         let starts = manager.locationStarts
 
-        // Repeat the unchanged visibility request.
+        // SwiftUI can pass the same true value again during an unrelated update.
+        // Reapplying it would restart the location updates MLNMapView just stopped.
         coordinator.updateUserLocationVisibility(true, on: map)
-
-        // Verify location visibility and manager activity.
         #expect(!map.showsUserLocation)
         #expect(manager.locationStarts == starts)
 
-        // Toggle visibility to restart location updates.
+        // A false-to-true change represents the app turning the annotation back on.
+        // This catches implementations that suppress every later request after .denied.
         coordinator.updateUserLocationVisibility(false, on: map)
         coordinator.updateUserLocationVisibility(true, on: map)
-
-        // Verify location visibility and manager activity.
         #expect(map.showsUserLocation)
         #expect(manager.locationStarts == starts + 1)
     }

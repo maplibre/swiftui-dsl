@@ -6,9 +6,8 @@ import Testing
 
 @MainActor
 struct ClusteredCirclesTests {
-    @Test("Clustered circles render their counts and configured colors")
+    @Test
     func snapshot() async throws {
-        // Compare the rendered map with its reference image.
         try await assertView {
             MapView(styleURL: demoTilesURL, camera: .constant(MapViewCamera.center(
                 CLLocationCoordinate2D(latitude: 48.2082, longitude: 16.3719),

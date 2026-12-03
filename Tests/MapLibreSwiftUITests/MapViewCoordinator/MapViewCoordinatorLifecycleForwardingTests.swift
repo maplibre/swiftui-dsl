@@ -18,12 +18,11 @@ struct MapViewCoordinatorLifecycleForwardingTests {
         // Record camera and observer notifications.
         let forwarding = MapEventForwardingSpy()
         when(cameraCoordinator).mapHasIdled().perform { forwarding.record(.cameraCoordinatorIdle) }
-
-        // Install the optional idle observer.
         if hasObserver {
             mapCoordinator.onMapIdle = { _ in forwarding.record(.mapIdleObserver) }
         }
 
+        // Report map idle.
         mapCoordinator.handleMapIdle(map)
 
         // Verify camera cleanup always occurs before the optional observer notification.
