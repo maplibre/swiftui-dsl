@@ -7,6 +7,8 @@ description: Specifies focused Swift tests with real subjects, controlled collab
 
 ## Review trusted tests
 
+Modify only tests related to the behavior you add.
+
 - Before writing tests, review `Tests/MapLibreSwiftUITests/Coordinators/CameraUpdateGateTests.swift` for setup verification, phase comments, parameterization, and synchronous negative assertions.
 - Before adding spies, review `Tests/MapLibreSwiftUITests/Support/Spy/UpdateCountSpy.swift` for shared event observations through `AsyncStream`.
 - Before adding arrange fixtures, review `Tests/MapLibreSwiftUITests/Support/Mocks/MapViewCoordinator+Arrange.swift` for reusable setup with injected collaborators and default inputs.
