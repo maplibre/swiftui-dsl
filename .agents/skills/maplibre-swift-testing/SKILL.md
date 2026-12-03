@@ -65,9 +65,9 @@ Use one consumer and distinguish the next event from the current recorded state.
 - Use explicit observations instead of polling, sleeps, task-completion helpers, or guessed `Task.yield()` counts.
 - A timeout limits failure duration. It does not prove that an event occurred.
 
-## Keep support proportional
+## Keep `Support/` proportional
 
-- Reuse support before adding helpers.
+- Reuse `Support/` before adding helpers.
 - Add cleanup when a resource can affect another test or its contract requires release.
 - Optional loose test tasks do not justify experimental compiler features or elaborate cleanup.
 - Use shared test-plan timeouts.
