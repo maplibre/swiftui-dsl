@@ -59,7 +59,6 @@ The camera feature shows this separation:
 
 Review `Sources/MapLibreSwiftUI/Coordinators/CameraUpdateGate.swift` alongside `CameraCoordinator.swift` before choosing similar boundaries.
 The coordinator supplies the operation and completion policy without managing the gate's execution state.
-A feature can add further protocol collaborators as more behaviors need separate ownership.
 Each boundary must represent a distinct behavior, not an arbitrary division of methods.
 Test each collaborator's contract with that collaborator real and its own dependencies controlled.
 
