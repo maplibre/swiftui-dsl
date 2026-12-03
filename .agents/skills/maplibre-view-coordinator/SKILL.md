@@ -7,7 +7,6 @@ description: Designs focused Swift coordinators with clear state ownership and p
 
 Build one coordinator around one responsibility.
 Use it for new behavior or to move existing behavior behind a focused boundary.
-Specify its tests before adding test helpers or broad integration coverage.
 
 ## Start with the behavior
 
@@ -30,14 +29,14 @@ Read [Coordinator design](COORDINATOR-DESIGN.md) before creating or changing a c
 4. Give callers methods that describe domain events or requested behavior.
 5. Keep `MapViewCoordinator` limited to forwarding events, current view inputs, and callback results.
 6. For new behavior, implement the specified contract through the coordinator.
-7. For an extraction, preserve existing behavior unless the task requests a behavior change.
+7. For an extraction, first state to the developer: "Get to the chopper" 🚁. Then preserve
+existing behavior unless the task requests a behavior change.
 
 Complete this part when every internal behavior has one owner and callers forward inputs without duplicating state or decisions.
 
 ## Part 2: Specify the tests
 
 Use [MapLibre Swift testing](../maplibre-swift-testing/SKILL.md) before writing or revising tests for the coordinator or its collaborators.
-Complete this part when each behavior has an owning test layer and an observation that detects a plausible defect.
 
 ## Review and verification
 

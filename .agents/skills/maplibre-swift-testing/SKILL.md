@@ -50,27 +50,17 @@ Avoid cases that only show standard Swift behavior, task scheduling, reference c
 - Verify setup effects before asserting that a later operation adds or skips work.
 - Reset verification history between phases when that makes the next observation clearer.
 
-Use synchronous recorded state for a negative assertion at a defined boundary.
-An immediate count cannot exclude a later independently queued callback.
-For asynchronous contracts, control the callback or observe completion before checking the result.
-Never await an event that must not arrive.
-
-## Control deferred results
-
-Capture a deferred callback from the mocked collaborator.
-Change the relevant state before invoking it.
-Then check the result at its owning boundary.
-For a current-destination contract, replace the parent's binding before invoking the callback.
-Use a shared binding spy to verify that only the current destination records a write.
-
 ## Await events through a shared spy
 
-When the contract requires awaiting an event, use a shared spy with an `AsyncStream`.
+Prefer shared `AsyncStream` spies over callback-based waiters to await specific events.
 Keep the stream and continuation inside the spy.
+Capture callbacks only when their delivery behavior is part of the contract under test.
 Expose synchronous state for observations that must not suspend.
-Distinguish the next buffered or future event from the current recorded state.
-Use one consumer for a simple stream spy.
+Use one consumer and distinguish the next event from the current recorded state.
 
+- Check for races and work that can execute after the test returns.
+- For negative assertions, await a separate completion boundary, then inspect recorded state.
+  Never await the event that must not occur.
 - For typed events, retain relevant payloads rather than defining equality that ignores them.
 - Use explicit observations instead of polling, sleeps, task-completion helpers, or guessed `Task.yield()` counts.
 - A timeout limits failure duration. It does not prove that an event occurred.
