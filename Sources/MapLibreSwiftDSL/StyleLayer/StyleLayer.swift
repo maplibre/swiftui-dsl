@@ -35,7 +35,10 @@ public enum LayerInsertionPosition: Equatable {
 ///
 /// We need to hold on to this so that the coordinator can add the source to the style if necessary.
 public enum StyleLayerSource {
+    /// A source that the map manages. Its identifier must not conflict with an unmanaged source.
     case source(Source)
+    /// A caller-owned source. The map can add it but does not update or remove it.
+    /// Supply a fresh native source after each style reload.
     case mglSource(MLNSource)
 }
 
@@ -54,6 +57,9 @@ public extension StyleLayerSource {
 /// built here eventually are such, introducing a separate protocol helps keep things Swifty (in particular,
 /// it removes the requirement to use classes; idiomatic DSL builders use structs).
 public protocol StyleLayerDefinition {
+    /// The source declaration, or `nil` for a layer without a source.
+    var sourceReference: StyleLayerSource? { get }
+
     /// A string that uniquely identifies the style layer in the style to which it is added.
     var identifier: String { get }
 
@@ -93,6 +99,12 @@ public protocol SourceBoundStyleLayerDefinition: StyleLayerDefinition {
     var sourceLayerIdentifier: String? { get }
 }
 
+public extension SourceBoundStyleLayerDefinition {
+    var sourceReference: StyleLayerSource? {
+        source
+    }
+}
+
 /// Based on MLNVectorStyleLayer
 public protocol SourceBoundVectorStyleLayerDefinition: SourceBoundStyleLayerDefinition {
     /**
@@ -120,6 +132,9 @@ public extension SourceBoundVectorStyleLayerDefinition {
 
 extension SourceBoundStyleLayerDefinition {
     func addSource(to style: MLNStyle) -> MLNSource {
+        if let existing = style.source(withIdentifier: source.identifier) {
+            return existing
+        }
         let tmpSource: MLNSource
 
         switch source {
@@ -147,6 +162,10 @@ public extension StyleLayer {
 }
 
 public extension StyleLayerDefinition {
+    var sourceReference: StyleLayerSource? {
+        nil
+    }
+
     // MARK: - Common modifiers
 
     func visible(_ value: Bool) -> Self {
